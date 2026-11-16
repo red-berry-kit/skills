@@ -10,11 +10,11 @@ description: Use when implementing or refactoring an agreed Red Berry change, in
 ## 执行
 
 1. 以目标项目规则为准，按[设计与架构](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/design.md)核对源码归属、公开入口、装配与校验边界；实现方法按[开发约定](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md)执行。
-   - 命名按[命名判据](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md#命名判据)自查；公开名称变更同步调用方、配置、生成来源与文档。
+   - 所有受影响名称按全局[命名判据](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md#命名判据)逐个核对定义与实际使用位置，再确定命名与复用，不限于代码或界面。名称变更同步引用、生成来源、文档、语言资源及相关测试，并遵循兼容契约；已有实现或测试中的名称不作为命名合规的依据。
    - 多个应用的路由、资源或交付按[独立应用边界](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/design.md#独立应用边界)装配。
    - 使用或调整模块能力时，读取实际安装版本的 `README.LLMS.md`，执行全部适用使用契约；按已确认的设计与选型实施，核对实际接入与决定一致。
    - 用户界面、用户可见 API 消息及语言格式按[国际化契约](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/i18n.md)落实前后端规范。
-   - 邻近风格与语言惯例优先，跨模块只通过公开入口协作。
+   - 满足适用规范后沿用邻近风格与语言惯例，跨模块只通过公开入口协作。
 2. 按依赖现有能力实现：
    - 按[依赖现有能力优先](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md#依赖现有能力优先)查当前版本推荐用法、完整示例与已有机制，确认接入模式后再安排实现；依赖提供的方案缺口明确后才自行补充。
    - 按[行为过程与生命周期](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md#行为过程与生命周期)推演触发到收尾的行为链，再安排状态与更新顺序。

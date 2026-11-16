@@ -20,7 +20,7 @@ description: Use when reviewing Red Berry code for requirement compliance, desig
    - 按[依赖现有能力优先](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md#依赖现有能力优先)检查实际状态流、组合方式与生命周期是否遵循适配的官方模式，复用工具已有结果。
    - 涉及模块能力时，读取实际安装版本的 `README.LLMS.md`，按全部适用使用契约核对设计、选型与接入；用户指定参考时核对差异依据。选型与行为证据按第4项检查。
    - 界面、用户可见 API 消息或语言格式对照[国际化契约](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/i18n.md)核查实现与验收覆盖，定位遗漏的消息、格式或资源装配。
-   - 代码与配置名称及界面文案按[命名判据](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md#命名判据)检查是否从使用场景表达目的、利用上下文省去重复限定、术语贯通调用链；语义错误与歧义列问题，个人词形偏好归可选建议，未查明的风险记待核实。
+   - 按全局[命名判据](https://raw.githubusercontent.com/red-berry-kit/skills/main/standards/conventions.md#命名判据)核对受影响的“名称＋使用位置”。记录原名、该处上下文、精简表达与保留／修改／待核实依据；相同依据可合并列出名称及位置。已读取但未作判断的标明未检查；按这些记录汇总覆盖范围，区分规范问题与词形偏好。
 4. 核对验收条件与证据：
    - 从需求约束重新核对能力适配与行为证据，分别报告结果；复用结论须覆盖本次变化。缺少适用候选或排除依据时先补查，不以功能通过判定适配合格；遗漏适用能力且无充分不适配依据的列为必修问题。按受影响模块的契约核对选型、整体设计及验收判据。
    - 可复用模块对照交付契约检查默认装配及干净消费应用的 CLI 安装证据；模块专属接线仅在 examples 中提供的列为交付缺陷。
