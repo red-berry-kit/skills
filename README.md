@@ -1,29 +1,28 @@
 # Red Berry Skills
 
-整套 Skills 只有一个入口 [using-redberry](using-redberry/SKILL.md)：它说明红莓框架的模块、插槽、CLI 与生成产物各自遵循什么契约，按需读取 `using-redberry/references/` 下的文件。
+- 使用模块、装配插槽、编写模块或组织模块代码时，加载 [using-redberry](using-redberry/SKILL.md)。
+- 编写、更新或审查模块 `README.LLMS.md` 时，加载 [redberry-readme-llms](redberry-readme-llms/SKILL.md)。
 
 本仓库只收录**红莓框架特有**的约定。需求分析、任务排期、排障方法、界面设计等通用软件工程内容不属于这里：它们换任何项目都成立，写进 Skill 只会稀释框架契约的触发信号。
 
 ## 在项目中使用
 
-将完整的 `using-redberry/` 目录安装到客户端支持的位置。技术规范随 Skill 一起安装，使用时按入口选择表读取本地参考文件，离线也可查阅。安装、更新后核对实际路径与发现结果，必要时让客户端重新扫描。由开发者安装和更新，Red Berry CLI 不管理 Skills。
+将所需 Skill 的完整目录安装到客户端支持的位置。`using-redberry` 的正文按任务分节，涉及跨模块规范时按链接查阅随附文件，离线也可查阅。安装、更新后核对实际路径与发现结果，必要时让客户端重新扫描。由开发者安装和更新，Red Berry CLI 不管理 Skills。
 
 项目 `AGENTS.md` 引用以下入口，并保留项目特有规则：
 
-> Red Berry 的模块声明、插槽装配、CLI 生成与验收使用已安装的 `using-redberry`；按其选择表读取对应约定，维护当前任务、产出与证据。复用已有授权及有效结论。
-
-编写模块 `README.LLMS.md` 时读[模块文档](using-redberry/references/readme-llms.md)：写使用约定，公共入口附短注与代码链接，详细接法留在代码注释中。
+> 使用或编写红莓模块、装配插槽或核对生成结果时，读取已安装的 `using-redberry`。编写、更新或审查模块 `README.LLMS.md` 时，直接加载 `redberry-readme-llms`。
 
 ## 内容归属
 
 | 材料 | 唯一负责的内容 |
 | --- | --- |
-| `using-redberry/SKILL.md` | 框架契约的选择表与共用判断；只放入口，不复制参考正文 |
-| `using-redberry/references/` | 框架各环节的判据：插槽、模块装配、生成产物、模块文档、验收与排障 |
-| `references/readme-llms.md` | 模块 `README.LLMS.md` 的内容归属、写法与格式 |
+| `using-redberry/SKILL.md` | 共用工作顺序，以及模块使用、插槽、模块编写、代码组织和装配验证的判据 |
+| `redberry-readme-llms/SKILL.md` | 面向 Agent 的模块手册组织、写法与消费验收 |
 | `using-redberry/references/standards/` | 下表划分的跨模块技术规则，不复制阶段流程或模块 API |
 | 模块 `README.md` | 模块介绍 |
-| 模块 `README.LLMS.md` | 使用约定、公共入口短注与链接；具体签名、参数、示例放代码注释 |
+| 模块 `README.LLMS.md` | 当前版本的使用手册，含推荐接法、必要调用细节以及随模块交付的专题和示例链接 |
+| 模块配套示例 | 可运行的使用代码、运行前提、命令和预期结果 |
 | 项目或模块 `AGENTS.md` | 源码维护与验证要求，保留项目特有约束和 Skill 入口 |
 
 模块 API、CLI 参数、生成目录和运行库细节由实现方随代码维护；读取实际安装版本，本仓库不另设转述或逐项跳转文件。
@@ -41,9 +40,27 @@
 
 跨主题要求按各自责任分别定义，通过条件引用关联，不在某一专题包办其他专题的规则。
 
+## 实践依据
+
+| 社区实践 | 红莓中的判据和事实来源 |
+| --- | --- |
+| 将配置和依赖使用分开。[Fowler：依赖注入](https://martinfowler.com/articles/injection.html#SeparatingConfigurationFromUse) | 应用提供环境并选择装配，模块维护自身接线。实际入口和生成责任查对应版本 CLI 的模块编写协议。 |
+| 用稳定标识和匹配的接口接入扩展，由集成者选装。[Backstage：Frontend Extensions](https://backstage.io/docs/frontend-system/architecture/extensions/) | 按[插槽声明](using-redberry/SKILL.md#插槽声明)区分定义、贡献、消费和目标绑定。字段、容量和目标范围来自红莓 CLI 的插槽协议。 |
+| 公开接入点，保留私有实现的重构自由。[Go：模块布局](https://go.dev/doc/modules/layout)、[Node.js：包入口](https://nodejs.org/api/packages.html#package-entry-points) | 按[编写模块](using-redberry/SKILL.md#编写模块)和[组织模块代码](using-redberry/SKILL.md#组织模块代码)判断采用私有边界还是独立交付。实际公开面由红莓约定入口及模块声明确认。 |
+
+### 框架与项目维护的 Skill
+
+| 原文 | 红莓采用的写法 |
+| --- | --- |
+| [Expo Overview](https://github.com/expo/skills/blob/main/plugins/expo/skills/expo-overview/SKILL.md) | 用用户原话映射任务和资料入口，例如“装上了但用不了”。 |
+| [TanStack Router Core](https://github.com/TanStack/router/blob/main/packages/router-core/skills/router-core/SKILL.md) | 按任务定位相关主题，涉及专题规范时再补读。生成类变更沿源头、产物和真实使用路径验收。 |
+| [Better Auth Integration Guide](https://github.com/better-auth/skills/blob/main/better-auth/best-practices/SKILL.md) | 优先从锁文件定位实际版本。升级时分别核对当前版本和目标版本。 |
+| [TanStack AI Agent Skills](https://tanstack.com/ai/latest/docs/getting-started/agent-skills) | 框架入口负责导航，版本化细节随能力维护。红莓通过模块随附的 `README.LLMS.md`、清单和声明取得实际接法。 |
+| [Vercel React Best Practices](https://github.com/vercel/vercel-plugin/blob/main/skills/react-best-practices/SKILL.md) | 用同一场景的正反例说明取舍。参考文件结构遵循 [Agent Skills 规范](https://agentskills.io/specification)。 |
+
 ## 维护
 
-- **Skill 组织**：源码在独立仓库根的 `<skill-name>/SKILL.md`，名称与目录一致；专业 Skill 使用 `redberry-` 前缀。补充资料用参考文件，无需规范的 Skill 保持自包含。同一流程中的连续环节合并进一个 Skill 的参考文件，不为每个环节单独建 Skill；参考文件名须能在入口表格里直接指到。
+- **Skill 组织**。源码在独立仓库根的 `<skill-name>/SKILL.md`，名称与目录一致。专业 Skill 使用 `redberry-` 前缀。同一流程的简短判据放在正文相应章节。需要按场景补读或供其他文档引用的技术规范可单独维护，由正文链接说明何时查阅。
 - **收录边界**：收录红莓框架特有的契约，包括模块系统、插槽装配、CLI 命令、生成产物、模块文档约定与跨模块技术规则。需求分析、任务排期、通用排障方法、界面设计等换任何项目都成立的工程方法不入库。
 - **加载边界**：本目录不实现自动加载，按客户端机制读取。缺少某项 Skill 时说明缺失并继续有依据的工作，不伪称使用；Red Berry CLI 不覆盖 Skills，`.redberry/` 不保存 Skills。
 - **语言与引用**：英文 `description` 写触发条件，正文与说明用中文。Skill 包内通过相对链接引用规范。
