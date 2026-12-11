@@ -14,12 +14,15 @@
 
 编写模块 `README.LLMS.md` 时使用 [redberry-writing-readme-llms](redberry-writing-readme-llms/SKILL.md)：写使用约定，公共入口附短注与代码链接，详细接法留在代码注释中。
 
+搭建或调整中台页面、表单、弹层与反馈时使用 [redberry-management-ui](redberry-management-ui/SKILL.md)：先按主任务选择界面形态与阅读顺序，再验收信息层级、操作与恢复；具体组件组合与契约读目标项目 UI 模块使用说明。
+
 ## 内容归属
 
 | 材料 | 唯一负责的内容 |
 | --- | --- |
 | `using-redberry` | 阶段选择、任务恢复、修复循环和最终交付 |
 | 各专业 Skill | 本阶段的输入、动作、完成条件和交接；只引用相关技术规范 |
+| `redberry-management-ui` | 跨框架中台设计判断：任务取舍、信息层级、默认与例外、状态恢复及验收；项目组件组合归模块使用说明 |
 | `standards/` | 下表划分的跨模块技术规则，不复制阶段流程或模块 API |
 | 模块 `README.md` | 模块介绍 |
 | 模块 `README.LLMS.md` | 使用约定、公共入口短注与链接；具体签名、参数、示例放代码注释 |
