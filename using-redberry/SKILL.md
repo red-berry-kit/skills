@@ -154,7 +154,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 升级前使用 `redberry up --dry-run` 查看版本变化和受影响的依赖方。跨约束升级先预览 `redberry up --latest --dry-run`，再验证变更模块及其调用方。
 
-生成后用 `redberry doctor` 核对所选模块的环境要求。新工程用 `make test` 验证模块测试，用 `make ci` 验证锁定生成与正式构建。排查增量差异时用 `redberry gen --force` 对照。
+生成后用 `redberry doctor` 核对所选模块的环境要求。新工程用 `task test` 验证模块测试，用 `task ci` 验证锁定生成与正式构建。排查增量差异时用 `redberry gen --force` 对照。
 
 在当前版本、声明和目标上验收。适用的计划、生成或类型检查、真实调用必须分别通过；旧产物和计划选中都不能证明实际可用。缺证记未验证，不当作通过。修正后重验失败路径与受影响的目标。
 
