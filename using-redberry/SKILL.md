@@ -32,7 +32,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ## 使用模块
 
-新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。其他预设有 server、web、terminal、mygo、wails3 和 wails3-ui。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块前端源码固定在 frontend，应用目录读取 apps 下的 directory。
+新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。支持独立模板分发的 CLI 默认获取同平台最新 v1 正式模板，可用 `--ref v1.0.0` 固定版本，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo、wails3 和 wails3-ui。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块前端源码固定在 frontend，应用目录读取 apps 下的 directory。
 
 **先确认能力在哪里执行。** 沿一次真实操作追到读取权威状态、作出决定和写入结果的一方。宿主只调用远端服务时，优先复用公开 API 或已有客户端。确需在本地执行时，再核对宿主约束、直接及传递依赖。遇到不兼容，先查目标是否选错了服务端实现。涉及本地与远端权限时见[信任边界](references/standards/design.md#信任边界)。
 
