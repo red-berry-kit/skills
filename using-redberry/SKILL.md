@@ -1,6 +1,6 @@
 ---
 name: using-redberry
-description: Use when choosing Red Berry modules for an application, creating, adding or calling a module, deciding whether to split or merge modules, organizing module code, declaring or troubleshooting a slot contribution, or checking generated wiring. Not for writing module manuals or general UI design.
+description: Use when choosing Red Berry modules for an application, creating, adding or calling a module, deciding whether to split or merge modules, designing or reviewing a module’s Go request and response types, organizing module code, declaring or troubleshooting a slot contribution, or checking generated wiring. Not for writing module manuals or general UI design.
 ---
 
 # 使用红莓
@@ -28,6 +28,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 | “这块要单独做成模块吗”“是不是拆得太细了” | [什么时候拆](#什么时候拆) |
 | “让另一个应用能添加它” | [编写模块](#编写模块) |
 | “模块里的代码怎么分层”“包名怎么取”或“目录要不要保留” | [组织模块代码](#组织模块代码) |
+| “设计请求和返回结构”“审查接口字段”或“生成的客户端类型太宽” | [接口与校验职责](references/standards/design.md#接口与校验职责)和[验证装配](#验证装配) |
 | 如何证明这次装配可用、生成结果一致？ | [验证装配](#验证装配) |
 
 ## 使用模块
@@ -131,7 +132,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 ### 落地与交付
 
 1. **选择项目内或独立创建。** 在应用中直接用 `redberry create mod invoice`，CLI 按需准备依赖并选择模板。生成后用 `redberry inspect --explain --module <模块ID>` 排查模板、页面和命令。独立模块在仓库根执行 `redberry verify` 验证接入、移除和再次接入。直接依赖可用 `scaffold/` 提供业务模板，下层优先。独立候选冲突时用 `--template` 指定来源。按所选端检查生成的页面、命令或服务，修改后执行 `redberry gen`。应用内短名 invoice 对应 modules/invoice/，ID 为 <应用 ID>/modules/invoice，项目外创建独立源码骨架。前端、后端及迁移按需加入。
-2. **声明可交付契约。** 核对清单的 ID、版本、模块依赖、公开入口和必要配置。语言依赖留在各自包描述。默认能力通过约定入口由 CLI 发现，跨模块扩展按[插槽声明](#插槽声明)补齐角色。运行配置、应用级选择和环境属于消费应用。模块的注册、资源发现与默认接线留在模块和生成路径。
+2. **声明可交付契约。** 涉及请求或返回对象时，按[接口与校验职责](references/standards/design.md#接口与校验职责)核对各入口的载荷类型。核对清单的 ID、版本、模块依赖、公开入口和必要配置。语言依赖留在各自包描述。默认能力通过约定入口由 CLI 发现，跨模块扩展按[插槽声明](#插槽声明)补齐角色。运行配置、应用级选择和环境属于消费应用。模块的注册、资源发现与默认接线留在模块和生成路径。
 3. **确认发布内容。** `README.LLMS.md` 随模块交付，编写或更新时加载 `redberry-readme-llms`。按来源索引、标签规则和安装忽略规则核对消费者实际取得的内容。
 
 ## 组织模块代码
@@ -156,10 +157,11 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 生成后用 `redberry doctor` 核对所选模块的环境要求。遵循工程自身的任务入口。缺少现成任务入口的 Go 工程使用 `task test`、`task build`，Web 和 Admin 使用 `pnpm test`、`pnpm build`，Wails 3 保留根 Taskfile，使用 `wails3 dev`、`wails3 build`。排查增量差异时用 `redberry gen --force` 对照。
 
-在当前版本、声明和目标上验收。适用的计划、生成或类型检查、真实调用必须分别通过；旧产物和计划选中都不能证明实际可用。缺证记未验证，不当作通过。修正后重验失败路径与受影响的目标。
+按版本、声明和目标记录预期、实得和证据位置。适用的计划、生成或类型检查、真实调用必须分别通过；旧产物和计划选中都不能证明实际可用。缺证记未验证，不当作通过。修正后重验失败路径与受影响的目标。
 
 | 改动 | 证据入口 | 通过条件 |
 | --- | --- | --- |
+| 修改请求或返回契约 | 对照 Go 声明和真实请求、成功响应及公开错误。涉及生成时检查重新生成的接口描述和客户端类型 | 逐个入口核对字段类型、可选性、嵌套对象和集合元素。调用方能直接构造请求、读取结果并处理拒绝。若生成产物丢失字段约束，定位首次丢失类型的环节后重验。 |
 | 使用模块或重组内部实现 | 实际公开导入和目标应用的调用路径 | 跨模块访问仍走声明入口，目标实际操作符合模块手册。 |
 | 为选装或独立升级拆模块 | 两个实际目标的计划和调用；或只升级提供方后的消费者调用 | 显式取消一个目标的贡献或参与项后，仅该目标按契约停用；独立升级时消费者仍按原公开契约运行。 |
 | 合并已发布模块 | 旧版锁定工程、按迁移说明升级的工程和新建工程 | 旧版本仍能恢复，升级后原有公开操作和持久状态符合兼容约定，新工程无需重复装配。 |
