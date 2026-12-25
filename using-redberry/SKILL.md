@@ -58,7 +58,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、筛选、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、需要怎样的容量与顺序。
 
-模块根 `redberry.yaml` 通过 `slots.defines`、`slots.contributes`、`slots.consumes` 分别表达定义、贡献和消费。同一模块可兼任。优先让每层自己组合下级贡献，外层不导入业务实现。公开聚合类型唯一时，消费构造器直接接收按计划排序的切片。标准 Go 入口 backend/redberry_module.go 中的 New 构造器直接返回唯一匹配的直接依赖 contract 时，省略贡献声明，贡献 ID 沿用函数名。显式 Module 接管注册。需要消除歧义、排序或自定义 ID 时保留显式贡献。应用决定目标绑定。字段形状以实际 CLI 协议和已安装模块的清单与代码注释为准。
+模块根 `redberry.yaml` 通过 `slots.defines`、`slots.contributes`、`slots.consumes` 分别表达定义、贡献和消费。同一模块可兼任。优先让每层自己组合下级贡献，外层不导入业务实现。公开聚合类型唯一时，消费构造器直接接收按计划排序的切片。模块根目录的直接子目录的 redberry_module.go 中的 New 构造器直接返回唯一匹配的直接依赖 contract 时，省略贡献声明，贡献 ID 沿用函数名。显式 Module 接管注册。需要消除歧义、排序或自定义 ID 时保留显式贡献。应用决定目标绑定。字段形状以实际 CLI 协议和已安装模块的清单与代码注释为准。
 
 ### 按声明角色查契约
 
