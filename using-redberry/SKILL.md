@@ -7,7 +7,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 模块拥有规则和实现，应用决定目标装配，CLI 按声明和约定生成接线。按需装配允许各宿主只选择自己需要的能力，无需让每个模块都支持所有宿主。
 
-同批模块用一次 `redberry add ./modules/invoice ./modules/order` 或 `redberry rm local/shop/modules/invoice local/shop/modules/order` 变更，预览追加 `--dry-run`。选择模块后执行 `redberry gen`，CI 用 `redberry gen --locked`。按 `redberry inspect --effective --json` 的 runtime.provider、defaults 和 apps 核对入口、平台与骨架。平台默认目标向具体骨架退让，业务模块只贡献页面或插槽。普通骨架复用平台默认模板，仅声明差异。先用 `redberry inspect` 查看装配。Go 应用在根目录运行 `go run .`，Wails 3 使用 `wails3 dev`。只有提供独立平台时使用 `redberry create mod board --assembly`。
+同批模块用一次 `redberry add ./modules/invoice ./modules/order` 或 `redberry rm local/shop/modules/invoice local/shop/modules/order` 变更，预览追加 `--dry-run`。选择模块后执行 `redberry gen`，CI 用 `redberry gen --locked`。按 `redberry inspect --effective --json` 的 runtime.provider、defaults 和 apps 核对入口、平台与骨架。平台默认目标向具体骨架退让，业务模块只贡献页面或插槽。普通骨架复用平台默认模板，仅声明差异。先用 `redberry inspect` 查看装配。Go 应用在根目录运行 `go run .`。只有提供独立平台时使用 `redberry create mod board --assembly`。
 
 ## 简洁至上
 
@@ -15,7 +15,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 各端的装配能力由模块提供。预设在创建时组合工程模板和初始依赖，应用选择目标和覆盖项，CLI 根据目标实际选中的模块解析、校验和接线。禁止仅凭端名启用前端构建、引入依赖或决定启动方式。
 
-红莓负责 Go 工程的自动装配。Web、终端、MyGo 和 Wails 3 共用模块约定。ui 是可选方案，第三方骨架可独立定义插槽并接收业务贡献。选择模块后生成，应用用原生工具开发、运行和构建。不要把应用命令挂到红莓 CLI。
+红莓负责 Go 工程的自动装配。Web、终端、MyGo 共用模块约定。ui 是可选方案，第三方骨架可独立定义插槽并接收业务贡献。选择模块后生成，应用用原生工具开发、运行和构建。不要把应用命令挂到红莓 CLI。
 
 评审时用最短业务路径验证默认、覆盖、冲突与失败，核对清单、锁和实际生效的实现。新增必填字段或人工步骤须说明无法推导的真实差异。
 
@@ -33,7 +33,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ## 使用模块
 
-新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。支持独立模板分发的 CLI 默认获取同平台最新 v1 正式模板，可用 `--ref v1.0.0` 固定版本，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo、wails3 和 wails3-ui。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块前端源码固定在 frontend，应用目录读取 apps 下的 directory。
+新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。支持独立模板分发的 CLI 默认获取同平台最新 v1 正式模板，可用 `--ref v1.0.0` 固定版本，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块前端源码固定在 frontend，应用目录读取 apps 下的 directory。
 
 **先确认能力在哪里执行。** 沿一次真实操作追到读取权威状态、作出决定和写入结果的一方。宿主只调用远端服务时，优先复用公开 API 或已有客户端。确需在本地执行时，再核对宿主约束、直接及传递依赖。遇到不兼容，先查目标是否选错了服务端实现。涉及本地与远端权限时见[信任边界](references/standards/design.md#信任边界)。
 
@@ -155,7 +155,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 升级前使用 `redberry up --dry-run` 查看版本变化和受影响的依赖方。跨约束升级先预览 `redberry up --latest --dry-run`，再验证变更模块及其调用方。
 
-生成后用 `redberry doctor` 核对所选模块的环境要求。遵循工程自身的任务入口。缺少现成任务入口的 Go 工程使用 `task test`、`task build`，Web 和 Admin 使用 `pnpm test`、`pnpm build`，Wails 3 保留根 Taskfile，使用 `wails3 dev`、`wails3 build`。排查增量差异时用 `redberry gen --force` 对照。
+生成后用 `redberry doctor` 核对所选模块的环境要求。遵循工程自身的任务入口。缺少现成任务入口的 Go 工程使用 `task test`、`task build`，Web 和 Admin 使用 `pnpm test`、`pnpm build`。排查增量差异时用 `redberry gen --force` 对照。
 
 按版本、声明和目标记录预期、实得和证据位置。适用的计划、生成或类型检查、真实调用必须分别通过；旧产物和计划选中都不能证明实际可用。缺证记未验证，不当作通过。修正后重验失败路径与受影响的目标。
 
