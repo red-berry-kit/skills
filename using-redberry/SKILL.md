@@ -56,31 +56,31 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ## 插槽声明
 
-槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、筛选、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、需要怎样的容量与顺序。
+槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、筛选、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、消费类型与排序规则。
 
-模块根 `redberry.yaml` 通过 `slots.defines`、`slots.contributes`、`slots.consumes` 分别表达定义、贡献和消费。同一模块可兼任。优先让每层自己组合下级贡献，外层不导入业务实现。公开聚合类型唯一时，消费构造器直接接收按计划排序的切片。模块根目录的直接子目录的 redberry_module.go 中的 New 构造器直接返回唯一匹配的直接依赖 contract 时，省略贡献声明，贡献 ID 沿用函数名。显式 Module 接管注册。需要消除歧义、排序或自定义 ID 时保留显式贡献。应用决定目标绑定。字段形状以实际 CLI 协议和已安装模块的清单与代码注释为准。
+消费方只用 `Extensions` 声明扩展，按字段类型注入实际需要的依赖。命令、配置检查和运行入口复用同一组构造器，各自按需解析。生成器为无贡献的集合提供空值，直接请求切片，避免可选注入掩盖缺失依赖。提供方显式标注 `boot.Extension[T]`。命令、配置检查和迁移资源遵循同一发现约定。命令使用 `appcli.Command` 或 `boot.HostCommand`，检查使用 `boot.ConfigCheck`，驱动和脚本分别使用 `database.Driver` 与 `database.Migration`。数据库按提供模块检查迁移资源的唯一性，连接就绪后才读取脚本。
 
 ### 按声明角色查契约
 
 - **槽位 ID** 是 `<所有者模块 ID>#<槽位名>`，由定义槽位的模块决定。贡献方和消费方的 `slot`、应用 `slot_bindings` 的键都用它。
-- **贡献 ID** 是 `<贡献模块 ID>#<贡献 id>`，由声明贡献的模块决定。应用写 `contributions.include` 时，用查询结果的 `qualified_id`。短 `id` 与 `keyed` 槽位的业务键 `key` 可各自取值。
+- **贡献 ID** 是 `<贡献模块 ID>#<贡献 id>`，由声明贡献的模块决定。应用写 `contributions.include` 时，用查询结果的 `qualified_id`。短 `id` 与映射槽位的业务键 `key` 可各自取值。
 - **目标绑定** 由应用声明，写在根清单 `slot_bindings`、`apps.<应用>.slot_bindings` 或 `slot_targets.<目标>.slot_bindings`。
-- **平台接口** 由所有者声明：`platform`、`interface`，Go 另有值组与返回类型。接口由生成接线校验，不由贡献方自行定义。
+- **显式绑定的平台接口** 由所有者用 `contract` 声明。平台和消费类型写在一起，生成接线负责校验。
 
 ### 定义（所有者）
 
-- 声明 `name`、`type`、`platform`、`interface`，同一模块内 `name` 不重复；槽位名与贡献 `id` 不含 `#`、空白与控制分隔符。
-- `targets` 非空时只对这些目标生效，省略表示全部兼容目标；目标平台与槽位 `platform` 不一致时不参与装配。
-- `mode` 表达消费方式。追加多项用 `aggregate`，单一实现用 `single`，按业务键取用用 `keyed`。容量用 `min` 与可选 `max` 表达，`single` 至多一项，是否允许空槽看 `min` 和所有者约定。`keyed` 入选不表示每一项都会在运行时调用。
-- 要求应用显式依赖才启用时声明 `requires_direct`；该依赖不在应用直接依赖中时槽位标为未启用，贡献不入选，也不做容量校验。
+- Go 在 `backend/redberry_module.go` 声明 `type Extensions struct`，Web 在 `frontend/redberry_module.ts` 声明 `export interface Extensions`。仅识别直接字段，每个契约只能出现一次。Go 支持同模块贡献，跨模块贡献须直接依赖契约模块。禁止在 YAML 声明匿名 Go 类型契约。Web 消费字段从本模块相对路径具名导入契约，外部贡献方从所有者的公开包具名导入契约。贡献从标准 `.ts` 入口导出，无需包根导出。Web 安装阶段不执行解析，执行 `redberry gen` 使 ui 准备 TypeScript 并更新发现索引，然后再用 `redberry inspect --slots` 核对。
+- `targets` 非空时只对这些目标生效，省略表示全部兼容目标；目标平台与契约平台不一致时不参与装配。
+- Go 使用 `T`、`[]T` 或 `map[string]T`，Web 使用 `field: T`（必填）、`field?: T`（可选）或 `field: T[]`（默认空数组）。从目标的 `extensions.ts` 取得消费模块的类型化对象。
+- 要求应用显式依赖才启用时声明 `requires_direct`；该依赖不在应用直接依赖中时槽位标为未启用，贡献不入选，也不做唯一性校验。
 - 需要被其他宿主替换时给出完整稳定槽位 ID，且其末段与 `name` 一致；替代宿主的定义除接口名、目标范围和绑定细节外须与原定义一致，否则装配报契约不兼容。
 
 ### 贡献（贡献方）
 
 - 用完整槽位 ID 引用；引用槽位不构成模块依赖，真正 import 对方类型时才声明模块依赖。
-- 同一模块向同一槽位贡献时，`id` 唯一。不同模块可以使用相同短 `id`，应用仍以完整贡献 ID 区分。`entry` 指向模块内导出实现，Go 写包路径与符号，前端写公开入口具名导出。
-- `keyed` 槽位的贡献须有业务键。所有者声明 `key_from_id` 时，贡献省略 `key` 就使用其 `id`。同一槽位键重复即装配错误。
-- `order` 只在所有者声明排序时按升序生效；同序或未声明排序时按贡献 `id` 再按贡献 ID 稳定排序。无序槽不承诺消费顺序。
+- Go 标准入口构造器返回 `boot.Extension[T]`，实现放入 Value 字段。Web 标准入口使用 `export const name: Extension<T>`，从 ui 和契约所属模块具名导入类型。Web 扩展只在 `frontend/redberry_module.ts` 声明和贡献，不在 YAML 手写 `slots.defines`、`slots.consumes` 或 `slots.contributes`。Provider 工厂通过 `extensions` 接收本模块的消费结果。Web 工厂用 `export const name = factory satisfies Extension<T>` 保留调用参数类型。变量已有业务类型标注时，可以写 `export const action: Action = (value satisfies Extension<Action>)`。同一贡献只标记一次 `Extension`。两端都直接引用框架的扩展标记，禁止通过类型别名或转导出间接标记。切片可一次提供多项。普通返回值不参与类型扩展发现。
+- 映射槽需要唯一业务键。命令名称由命令对象声明。
+- 显式贡献按 `order` 升序，同序时按标识稳定排序。自动发现的类型槽按完整贡献标识排序，禁止指定顺序。
 - 删除声明后不得再由历史接线注册；入口缺失或类型不符在生成或构建阶段失败，不在运行期静默跳过。
 
 ### 消费（使用贡献的模块）
@@ -98,7 +98,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ### 贡献没生效时停在哪一步
 
-依赖解析后，用 `redberry inspect --slots` 查实际目标。**未启用**时检查 `requires_direct`，不要靠改容量或 `include` 绕过。**未选中**时查目标参与集合与绑定；如果计划符合预期，不改贡献实现。**已选中但行为未证实**时转查生成入口、类型和真实调用。声明校验报错时当前输入未通过，上次生成的产物只能用于对照，修正后重查目标计划并重新生成。
+依赖解析后，用 `redberry inspect --slots` 查实际目标。发现状态为 `pending` 或 `stale` 时先执行 `redberry gen` 再查询。**未启用**时检查 `requires_direct`，不要靠改 `include` 绕过。**未选中**时查目标参与集合与绑定；如果计划符合预期，不改贡献实现。**已选中但行为未证实**时转查生成入口、类型和真实调用。声明校验报错时当前输入未通过，上次生成的产物只能用于对照，修正后重查目标计划并重新生成。
 
 ### 报错定位
 
@@ -106,7 +106,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 | --- | --- |
 | 无效槽位引用 | 是否写成短名或缺少 `#` |
 | 引用未知槽位 | 所有者是否安装、槽位名是否一致 |
-| 低于最小容量、超过最大容量 | 选中贡献数与容量不符，检查 `include` 范围 |
+| 单值槽要求唯一实现 | 只选择一个实现，检查 `include` 范围 |
 | 显式选择贡献未安装、未知或与目标不兼容 | `include` 中的贡献 ID 写错或不参与该目标 |
 | 适配器不支持槽类型 | 内置目标用了不支持的槽位类型；自定义平台不受此限 |
 
