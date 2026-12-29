@@ -33,7 +33,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ## 使用模块
 
-新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。支持独立模板分发的 CLI 默认获取同平台最新 v1 正式模板，可用 `--ref v1.0.0` 固定版本，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块前端源码固定在 frontend，应用目录读取 apps 下的 directory。
+新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。支持独立模板分发的 CLI 默认获取同平台最新 v1 正式模板，可用 `--ref v1.0.0` 固定版本，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
 
 **先确认能力在哪里执行。** 沿一次真实操作追到读取权威状态、作出决定和写入结果的一方。宿主只调用远端服务时，优先复用公开 API 或已有客户端。确需在本地执行时，再核对宿主约束、直接及传递依赖。遇到不兼容，先查目标是否选错了服务端实现。涉及本地与远端权限时见[信任边界](references/standards/design.md#信任边界)。
 
@@ -69,7 +69,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ### 定义（所有者）
 
-- Go 在 `backend/redberry_module.go` 声明 `type Extensions struct`，Web 在 `frontend/redberry_module.ts` 声明 `export interface Extensions`。仅识别直接字段，每个契约只能出现一次。Go 支持同模块贡献，跨模块贡献须直接依赖契约模块。禁止在 YAML 声明匿名 Go 类型契约。Web 消费字段从本模块相对路径具名导入契约，外部贡献方从所有者的公开包具名导入契约。贡献从标准 `.ts` 入口导出，无需包根导出。Web 安装阶段不执行解析，执行 `redberry gen` 使 ui 准备 TypeScript 并更新发现索引，然后再用 `redberry inspect --slots` 核对。
+- Go 可在任一公开直接子目录的 `redberry_module.go` 声明 `type Extensions struct`，本包类型和默认构造器按该目录定位，Web 可在任一公开直接子目录的 `redberry_module.ts` 声明 `export interface Extensions`。仅识别直接字段，每个契约只能出现一次。Go 支持同模块贡献，跨模块贡献须直接依赖契约模块。禁止在 YAML 声明匿名 Go 类型契约。Web 消费字段从本模块相对路径具名导入契约，外部贡献方从所有者的公开包具名导入契约。贡献从标准 `.ts` 入口导出，无需包根导出。Web 安装阶段不执行解析，执行 `redberry gen` 使 ui 准备 TypeScript 并更新发现索引，然后再用 `redberry inspect --slots` 核对。
 - `targets` 非空时只对这些目标生效，省略表示全部兼容目标；目标平台与契约平台不一致时不参与装配。
 - Go 使用 `T`、`[]T` 或 `map[string]T`，Web 使用 `field: T`（必填）、`field?: T`（可选）或 `field: T[]`（默认空数组）。从目标的 `extensions.ts` 取得消费模块的类型化对象。
 - 要求应用显式依赖才启用时声明 `requires_direct`；该依赖不在应用直接依赖中时槽位标为未启用，贡献不入选，也不做唯一性校验。
@@ -78,7 +78,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 ### 贡献（贡献方）
 
 - 用完整槽位 ID 引用；引用槽位不构成模块依赖，真正 import 对方类型时才声明模块依赖。
-- Go 标准入口构造器返回 `boot.Extension[T]`，实现放入 Value 字段。Web 标准入口使用 `export const name: Extension<T>`，从 ui 和契约所属模块具名导入类型。Web 扩展只在 `frontend/redberry_module.ts` 声明和贡献，不在 YAML 手写 `slots.defines`、`slots.consumes` 或 `slots.contributes`。Provider 工厂通过 `extensions` 接收本模块的消费结果。Web 工厂用 `export const name = factory satisfies Extension<T>` 保留调用参数类型。变量已有业务类型标注时，可以写 `export const action: Action = (value satisfies Extension<Action>)`。同一贡献只标记一次 `Extension`。两端都直接引用框架的扩展标记，禁止通过类型别名或转导出间接标记。切片可一次提供多项。普通返回值不参与类型扩展发现。
+- Go 标准入口构造器返回 `boot.Extension[T]`，实现放入 Value 字段。Web 标准入口使用 `export const name: Extension<T>`，从 ui 和契约所属模块具名导入类型。Web 扩展在公开直接子目录的 `redberry_module.ts` 声明和贡献，不在 YAML 手写 `slots.defines`、`slots.consumes` 或 `slots.contributes`。Provider 工厂通过 `extensions` 接收本模块的消费结果。Web 工厂用 `export const name = factory satisfies Extension<T>` 保留调用参数类型。变量已有业务类型标注时，可以写 `export const action: Action = (value satisfies Extension<Action>)`。同一贡献只标记一次 `Extension`。两端都直接引用框架的扩展标记，禁止通过类型别名或转导出间接标记。切片可一次提供多项。普通返回值不参与类型扩展发现。
 - 映射槽需要唯一业务键。命令名称由命令对象声明。
 - 显式贡献按 `order` 升序，同序时按标识稳定排序。自动发现的类型槽按完整贡献标识排序，禁止指定顺序。
 - 删除声明后不得再由历史接线注册；入口缺失或类型不符在生成或构建阶段失败，不在运行期静默跳过。
