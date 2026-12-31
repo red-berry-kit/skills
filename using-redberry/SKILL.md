@@ -1,13 +1,21 @@
 ---
 name: using-redberry
-description: Use when choosing Red Berry modules for an application, creating, adding or calling a module, deciding whether to split or merge modules, designing or reviewing a module’s Go request and response types, organizing module code, declaring or troubleshooting a slot contribution, or checking generated wiring. Not for writing module manuals or general UI design.
+description: Use when selecting, creating, integrating or reviewing Red Berry modules, designing module boundaries or typed payloads, troubleshooting slots and generated wiring, or verifying host selection and multi-frontend delivery. For writing module manuals use redberry-readme-llms.
 ---
 
 # 使用红莓
 
+## 先确定工作范围
+
+- **消费或升级模块**时，从目标工程的清单、锁定版本、模块手册和随附示例确认能力。没有 Trellis 也可直接使用本 Skill。不要把框架工作区的新契约套到旧版本。
+- **维护红莓框架**时，若目标工作区提供 `.trellis/spec/project/index.md`，先按该索引查现行需求与相关包层。涉及行为变更时，在任务 PRD 引用条款，核对默认、覆盖、冲突及失败场景。验收后按项目工作流同步生效的需求和技术契约，历史任务只作追溯。
+- **维护模块手册**时使用 `redberry-readme-llms`。仅查阅已有手册时继续按本页选择接法。
+
 模块拥有规则和实现，应用决定目标装配，CLI 按声明和约定生成接线。按需装配允许各宿主只选择自己需要的能力，无需让每个模块都支持所有宿主。
 
-同批模块用一次 `redberry add ./modules/invoice ./modules/order` 或 `redberry rm local/shop/modules/invoice local/shop/modules/order` 变更，预览追加 `--dry-run`。选择模块后执行 `redberry gen`，CI 用 `redberry gen --locked`。按 `redberry inspect --effective --json` 的 runtime.provider、defaults 和 apps 核对入口、平台与骨架。平台默认目标向具体骨架退让，业务模块只贡献页面或插槽。普通骨架复用平台默认模板，仅声明差异。先用 `redberry inspect` 查看装配。Go 应用在根目录运行 `go run .`。只有提供独立平台时使用 `redberry create mod board --assembly`。
+在不熟悉的项目中，先确认扩展来源可信。预览也可能以宿主权限执行发现命令，详见[新运行端的装配边界](references/standards/design.md#新运行端的装配边界)。
+
+同批模块用一次 `redberry add ./modules/invoice ./modules/order` 或 `redberry rm local/shop/modules/invoice local/shop/modules/order` 变更，预览追加 `--dry-run`。应用自行管理前端依赖与工作区。官方 Web 模板依次执行 `redberry install`、`pnpm install` 和 `redberry gen`。其他工程按项目说明准备工具后执行 `redberry gen`，CI 用 `redberry gen --locked`。按 `redberry inspect --effective --json` 的 runtime.provider、defaults 和 apps 核对入口、平台与骨架。平台默认目标向具体骨架退让，业务模块只贡献页面或插槽。普通骨架复用平台默认模板，仅声明差异。先用 `redberry inspect` 查看装配。Go 应用在根目录运行 `go run .`。只有提供独立平台时使用 `redberry create mod board --assembly`。
 
 ## 简洁至上
 
@@ -19,11 +27,14 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 评审时用最短业务路径验证默认、覆盖、冲突与失败，核对清单、锁和实际生效的实现。新增必填字段或人工步骤须说明无法推导的真实差异。
 
+应用自身的 Run 优先，其次选择唯一提供 Run 的直接依赖。没有 Run 时，主装配器发现的直接命令宿主可接管启动。应用或选中宿主的 `runtime.headless` 仅约束隔离，不能声明入口。安装、生成和检查统一拒绝与隔离要求冲突的应用目标、HTTP 实现和 Web 装配器。主装配器的 `discover` 必须能在安装阶段执行，不能与 `prepare` 同时声明。提供 HTTP 服务或前端装配的模块分别在 `runtime.provides` 声明 `[http]` 或 `[frontend]`。无界面约束检查实际提供方的声明，覆盖间接依赖和替代实现。普通包与业务贡献无需声明。
+
 ## 从手上的任务进入
 
 | 当前要判断什么 | 正文章节 |
 | --- | --- |
 | “用现成模块做这个功能”或“装上了但用不了” | [使用模块](#使用模块) |
+| “入口没发现”或“多个前端共用目录” | [入口与多前端](#入口与多前端) |
 | “给某个应用加一项贡献”或“贡献没入选” | [插槽声明](#插槽声明) |
 | “这块要单独做成模块吗”“是不是拆得太细了” | [什么时候拆](#什么时候拆) |
 | “让另一个应用能添加它” | [编写模块](#编写模块) |
@@ -54,22 +65,30 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 **项目装配必须由 Red Berry CLI 生成。** 应用通过清单选择目标和绑定，模块通过约定入口与插槽声明提供能力，应用入口使用生成的装配选项。禁止在应用入口手工拼接模块、资源、配置、命令或槽值组，禁止用手写 Fx 注册补齐缺失接线。接线缺失时修正声明和生成输入，再重新生成。模块内部可用 Fx 声明构造器与调用，模块测试可构造隔离测试图。
 
+## 入口与多前端
+
+CLI 只收集模块根的公开直接子目录内的标准入口。平台从候选文件中选择后缀。比如 `frontend/redberry_module.ts` 能提供 Web 贡献，设置 `--app-dir clients/shop` 也不会让 `clients/shop/redberry_module.ts` 成为入口。深层公开源码、契约与页面可按平台输入规则参与。不要绕过链接、私有目录或独立模块边界。
+
+Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 映射到标准入口。核对真实文件、直接依赖和替代身份，不能从宿主安装位置猜契约，不能借入口开放任意子路径。普通库可保留合法的公开导出。
+
+多前端先按应用核对参与模块、壳和客户端，再查[独立应用边界](references/standards/design.md#独立应用边界)。选择 Admin 壳时必须有生效的 HTTP 客户端，关闭或缺失时求解失败。其他壳按自身契约判断。共享工作目录时也要分别检查各目标的生产和测试输入。没有入口的普通业务源码仍需检查，不能仅按 `testing` 目录名排除生产代码。
+
 ## 插槽声明
 
 槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、筛选、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、消费类型与排序规则。
 
-消费方只用 `Extensions` 声明扩展，按字段类型注入实际需要的依赖。命令、配置检查和运行入口复用同一组构造器，各自按需解析。生成器为无贡献的集合提供空值，直接请求切片，避免可选注入掩盖缺失依赖。提供方显式标注 `boot.Extension[T]`。命令、配置检查和迁移资源遵循同一发现约定。命令使用 `appcli.Command` 或 `boot.HostCommand`，检查使用 `boot.ConfigCheck`，驱动和脚本分别使用 `database.Driver` 与 `database.Migration`。数据库按提供模块检查迁移资源的唯一性，连接就绪后才读取脚本。
+Go 类型槽的消费方用 `Extensions` 声明扩展，按字段类型注入实际需要的依赖。命令、配置检查和运行入口复用同一组构造器，各自按需解析。生成器为无贡献的集合提供空值，直接请求切片，避免可选注入掩盖缺失依赖。提供方显式标注 `boot.Extension[T]`。命令、配置检查和迁移资源遵循同一发现约定。命令使用 `appcli.Command` 或 `boot.HostCommand`，检查使用 `boot.ConfigCheck`，驱动和脚本分别使用 `database.Driver` 与 `database.Migration`。数据库按提供模块检查迁移资源的唯一性，连接就绪后才读取脚本。
 
 ### 按声明角色查契约
 
-- **槽位 ID** 是 `<所有者模块 ID>#<槽位名>`，由定义槽位的模块决定。贡献方和消费方的 `slot`、应用 `slot_bindings` 的键都用它。
+- **槽位 ID** 是 `<所有者模块 ID>#<槽位名>`，由定义槽位的模块决定。显式跨模块引用和应用 `slot_bindings` 使用完整 ID。自动发现的类型槽由入口声明推导，无需再填一份清单。
 - **贡献 ID** 是 `<贡献模块 ID>#<贡献 id>`，由声明贡献的模块决定。应用写 `contributions.include` 时，用查询结果的 `qualified_id`。短 `id` 与映射槽位的业务键 `key` 可各自取值。
 - **目标绑定** 由应用声明，写在根清单 `slot_bindings`、`apps.<应用>.slot_bindings` 或 `slot_targets.<目标>.slot_bindings`。
 - **显式绑定的平台接口** 由所有者用 `contract` 声明。平台和消费类型写在一起，生成接线负责校验。
 
 ### 定义（所有者）
 
-- Go 可在任一公开直接子目录的 `redberry_module.go` 声明 `type Extensions struct`，本包类型和默认构造器按该目录定位，Web 可在任一公开直接子目录的 `redberry_module.ts` 声明 `export interface Extensions`。仅识别直接字段，每个契约只能出现一次。Go 支持同模块贡献，跨模块贡献须直接依赖契约模块。禁止在 YAML 声明匿名 Go 类型契约。Web 消费字段从本模块相对路径具名导入契约，外部贡献方从所有者的公开包具名导入契约。贡献从标准 `.ts` 入口导出，无需包根导出。Web 安装阶段不执行解析，执行 `redberry gen` 使 ui 准备 TypeScript 并更新发现索引，然后再用 `redberry inspect --slots` 核对。
+- Go 可在任一公开直接子目录的 `redberry_module.go` 声明 `type Extensions struct`，本包类型和默认构造器按该目录定位，Web 可在任一公开直接子目录的 `redberry_module.ts` 声明 `export interface Extensions`。仅识别直接字段，每个契约只能出现一次。Go 支持同模块贡献，跨模块贡献须直接依赖契约模块。禁止在 YAML 声明匿名 Go 类型契约。Web 消费字段从本模块相对路径具名导入契约，外部贡献方按逻辑模块 ID 从所有者的公开入口具名导入契约。贡献从标准 `.ts` 入口导出，无需包根导出。Web 安装阶段不执行解析，执行 `redberry gen` 使 ui 准备 TypeScript 并更新发现索引，然后再用 `redberry inspect --slots` 核对。
 - `targets` 非空时只对这些目标生效，省略表示全部兼容目标；目标平台与契约平台不一致时不参与装配。
 - Go 使用 `T`、`[]T` 或 `map[string]T`，Web 使用 `field: T`（必填）、`field?: T`（可选）或 `field: T[]`（默认空数组）。从目标的 `extensions.ts` 取得消费模块的类型化对象。
 - 要求应用显式依赖才启用时声明 `requires_direct`；该依赖不在应用直接依赖中时槽位标为未启用，贡献不入选，也不做唯一性校验。
@@ -77,19 +96,19 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ### 贡献（贡献方）
 
-- 用完整槽位 ID 引用；引用槽位不构成模块依赖，真正 import 对方类型时才声明模块依赖。
+- 显式引用槽位不会自动建立模块依赖。跨模块类型贡献须直接依赖契约所有者，包含仅导入类型的情况。
 - Go 标准入口构造器返回 `boot.Extension[T]`，实现放入 Value 字段。Web 标准入口使用 `export const name: Extension<T>`，从 ui 和契约所属模块具名导入类型。Web 扩展在公开直接子目录的 `redberry_module.ts` 声明和贡献，不在 YAML 手写 `slots.defines`、`slots.consumes` 或 `slots.contributes`。Provider 工厂通过 `extensions` 接收本模块的消费结果。Web 工厂用 `export const name = factory satisfies Extension<T>` 保留调用参数类型。变量已有业务类型标注时，可以写 `export const action: Action = (value satisfies Extension<Action>)`。同一贡献只标记一次 `Extension`。两端都直接引用框架的扩展标记，禁止通过类型别名或转导出间接标记。切片可一次提供多项。普通返回值不参与类型扩展发现。
 - 映射槽需要唯一业务键。命令名称由命令对象声明。
-- 显式贡献按 `order` 升序，同序时按标识稳定排序。自动发现的类型槽按完整贡献标识排序，禁止指定顺序。
+- 显式贡献按 `order` 升序，同序时按标识稳定排序。自动发现的类型槽按完整贡献标识形成计划，不能用清单覆盖顺序。Web 的 Provider 和路由守卫按依赖在外、消费方在内嵌套。运行时有业务顺序要求时，按所有者的公开契约在源码中声明。
 - 删除声明后不得再由历史接线注册；入口缺失或类型不符在生成或构建阶段失败，不在运行期静默跳过。
 
 ### 消费（使用贡献的模块）
 
-引用完整槽位 ID，并通过平台约定取得选中贡献。所有者决定如何处理空值、选择业务键以及是否继续执行后续环节，贡献方仅承担公开契约赋予的职责。走 Go/Fx 生成路径时交出约定返回类型的导出构造器，标准后端插槽可按公开类型直接声明，复杂目标查所有者的 `binding`。使用支持预设的 CLI 时先用 `redberry inspect --effective` 核对实际依赖。消费端使用独立入口还是平台值组以安装版本的契约为准。
+按平台约定取得选中贡献。显式跨模块绑定使用完整槽位 ID，类型槽按已声明的契约消费。所有者决定如何处理空值、选择业务键以及是否继续执行后续环节，贡献方仅承担公开契约赋予的职责。走 Go/Fx 生成路径时交出约定返回类型的导出构造器，标准后端插槽可按公开类型直接声明，复杂目标查所有者的 `binding`。使用支持预设的 CLI 时先用 `redberry inspect --effective` 核对实际依赖。消费端使用独立入口还是平台值组以安装版本的契约为准。
 
 ### 选择与装配（应用）
 
-- 不写绑定时沿用默认装配：目标依赖闭包内兼容的贡献全部入选。收窄用 `contributions.include` 给出非空贡献 ID 列表；清空用 `contributions.enabled: false`；两者互斥，布尔真值不是合法写法。
+- 先按目标闭包与激活条件筛选。集合槽默认聚合有效贡献。唯一槽遇到业务实现时默认退让，显式选择后仍有多个有效实现则报错。收窄用 `contributions.include` 给出非空贡献 ID 列表；清空用 `contributions.enabled: false`；两者互斥，布尔真值不是合法写法。
 - 换实现时用 `host` 指向已参与目标的模块；未安装、未参与目标或不提供兼容定义即拒绝，与 Web 应用壳选择冲突时报错。
 - Web 应用用 `apps.<应用>.shell` 选壳；换壳只改绑定，应用源码与贡献声明保持不变。
 - 参与范围按各目标的依赖闭包计算；应用直接依赖只证明声明许可，不扩大目标范围。显式空模块列表不组合外部模块，不回退为全部。
@@ -98,7 +117,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 ### 贡献没生效时停在哪一步
 
-依赖解析后，用 `redberry inspect --slots` 查实际目标。发现状态为 `pending` 或 `stale` 时先执行 `redberry gen` 再查询。**未启用**时检查 `requires_direct`，不要靠改 `include` 绕过。**未选中**时查目标参与集合与绑定；如果计划符合预期，不改贡献实现。**已选中但行为未证实**时转查生成入口、类型和真实调用。声明校验报错时当前输入未通过，上次生成的产物只能用于对照，修正后重查目标计划并重新生成。
+依赖解析后，用 `redberry inspect --slots` 查实际目标。发现状态为 `pending` 或 `stale` 时，说明索引尚未就绪。仅审查时记录缺口，允许变更时执行 `redberry gen` 再查询。**未启用**时检查 `requires_direct`，对 `graph:"commands"` 字段还要检查 `requires_selection` 指向的命令模板是否入选，不要靠改 `include` 绕过。**未选中**时查目标参与集合与绑定；如果计划符合预期，不改贡献实现。**已选中但行为未证实**时转查生成入口、类型和真实调用。声明校验报错时当前输入未通过，上次生成的产物只能用于对照，修正后重查目标计划并重新生成。
 
 ### 报错定位
 
@@ -155,7 +174,7 @@ description: Use when choosing Red Berry modules for an application, creating, a
 
 升级前使用 `redberry up --dry-run` 查看版本变化和受影响的依赖方。跨约束升级先预览 `redberry up --latest --dry-run`，再验证变更模块及其调用方。
 
-生成后用 `redberry doctor` 核对所选模块的环境要求。遵循工程自身的任务入口。缺少现成任务入口的 Go 工程使用 `task test`、`task build`，Web 和 Admin 使用 `pnpm test`、`pnpm build`。排查增量差异时用 `redberry gen --force` 对照。
+生成后用 `redberry doctor` 核对所选模块的环境要求，用 `redberry check` 核对装配与已发布产物。按工程实际提供的入口执行静态检查、测试和构建。排查增量差异时用 `redberry gen --force` 对照。
 
 按版本、声明和目标记录预期、实得和证据位置。适用的计划、生成或类型检查、真实调用必须分别通过；旧产物和计划选中都不能证明实际可用。缺证记未验证，不当作通过。修正后重验失败路径与受影响的目标。
 
