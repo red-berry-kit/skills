@@ -15,7 +15,7 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 在不熟悉的项目中，先确认扩展来源可信。预览也可能以宿主权限执行发现命令，详见[新运行端的装配边界](references/standards/design.md#新运行端的装配边界)。
 
-同批模块用一次 `redberry add ./modules/invoice ./modules/order` 或 `redberry rm local/shop/modules/invoice local/shop/modules/order` 变更，预览追加 `--dry-run`。应用自行管理前端依赖与工作区。官方 Web 模板依次执行 `redberry install`、`pnpm install` 和 `redberry gen`。其他工程按项目说明准备工具后执行 `redberry gen`，CI 用 `redberry gen --locked`。按 `redberry inspect --effective --json` 的 runtime.provider、defaults 和 apps 核对入口、平台与骨架。平台默认目标向具体骨架退让，业务模块只贡献页面或插槽。普通骨架复用平台默认模板，仅声明差异。先用 `redberry inspect` 查看装配。Go 应用在根目录运行 `go run .`。只有提供独立平台时使用 `redberry create mod board --assembly`。
+同批模块用一次 `redberry add ./modules/invoice ./modules/order` 或 `redberry rm local/shop/modules/invoice local/shop/modules/order` 变更，预览追加 `--dry-run`。应用自行管理前端依赖与工作区。官方 Web 模板依次执行 `redberry install`、`pnpm install` 和 `redberry gen`。其他工程按项目说明准备工具后执行 `redberry gen`，CI 用 `redberry gen --locked`。按 `redberry inspect --effective --json` 的 plans 中的选中贡献、targets.defaults 和 targets.apps 核对入口、平台与骨架。平台默认目标向具体骨架退让，业务模块只贡献页面或插槽。普通骨架复用平台默认模板，仅声明差异。先用 `redberry inspect` 查看装配。Go 应用在根目录运行 `go run .`。只有提供独立平台时使用 `redberry create mod board --assembly`。
 
 ## 简洁至上
 
@@ -27,7 +27,7 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 评审时用最短业务路径验证默认、覆盖、冲突与失败，核对清单、锁和实际生效的实现。新增必填字段或人工步骤须说明无法推导的真实差异。
 
-应用自身的 Run 优先，其次选择唯一提供 Run 的直接依赖。没有 Run 时，主装配器发现的直接命令宿主可接管启动。应用或选中宿主的 `runtime.headless` 仅约束隔离，不能声明入口。安装、生成和检查统一拒绝与隔离要求冲突的应用目标、HTTP 实现和 Web 装配器。主装配器的 `discover` 必须能在安装阶段执行，不能与 `prepare` 同时声明。提供 HTTP 服务或前端装配的模块分别在 `runtime.provides` 声明 `[http]` 或 `[frontend]`。无界面约束检查实际提供方的声明，覆盖间接依赖和替代实现。普通包与业务贡献无需声明。
+应用自身的 Run 优先，其次选择唯一提供 Run 的直接依赖。没有 Run 时，主装配器发现的直接命令宿主可接管启动。Boot 将入口映射到 `red-berry-kit/boot#entry`。主装配器的启动发现不能依赖工具准备。根应用与已选贡献的 `constraints` 共同生效。`excludes.module` 检查实际依赖（含传递依赖），`excludes.platform` 检查生效目标，`excludes.selected` 检查目标内选中的契约。发生冲突时不重选。
 
 ## 从手上的任务进入
 
@@ -150,7 +150,7 @@ Go 类型槽的消费方用 `Extensions` 声明扩展，按字段类型注入实
 
 ### 落地与交付
 
-1. **选择项目内或独立创建。** 在应用中直接用 `redberry create mod invoice`，CLI 按需准备依赖并选择模板。生成后用 `redberry inspect --explain --module <模块ID>` 排查模板、页面和命令。独立模块在仓库根执行 `redberry verify` 验证接入、移除和再次接入。直接依赖可用 `scaffold/` 提供业务模板，下层优先。独立候选冲突时用 `--template` 指定来源。按所选端检查生成的页面、命令或服务，修改后执行 `redberry gen`。应用内短名 invoice 对应 modules/invoice/，ID 为 <应用 ID>/modules/invoice，项目外创建独立源码骨架。前端、后端及迁移按需加入。
+1. **选择项目内或独立创建。** 在应用中直接用 `redberry create mod invoice`，CLI 按需准备依赖并选择模板。生成后用 `redberry inspect --explain --module <模块ID>` 排查模板、页面和命令。独立模块在仓库根执行 `redberry verify` 验证接入、移除和再次接入。直接依赖的目录模板默认独立参选。模块可在清单顶层声明 `scaffold: {requires_selection: "boot#entry"}`，仅当该模块在主目标的指定启动槽被选中时，其 `scaffold/` 才参选。该条件与 `assembly.scaffold` 互斥。依赖链下层优先。独立候选冲突时用 `--template` 指定来源。按所选端检查生成的页面、命令或服务，修改后执行 `redberry gen`。应用内短名 invoice 对应 modules/invoice/，ID 为 <应用 ID>/modules/invoice，项目外创建独立源码骨架。前端、后端及迁移按需加入。
 2. **声明可交付契约。** 涉及请求或返回对象时，按[接口与校验职责](references/standards/design.md#接口与校验职责)核对各入口的载荷类型。核对清单的 ID、版本、模块依赖、公开入口和必要配置。语言依赖留在各自包描述。默认能力通过约定入口由 CLI 发现，跨模块扩展按[插槽声明](#插槽声明)补齐角色。运行配置、应用级选择和环境属于消费应用。模块的注册、资源发现与默认接线留在模块和生成路径。
 3. **确认发布内容。** `README.LLMS.md` 随模块交付，编写或更新时加载 `redberry-readme-llms`。按来源索引、标签规则和安装忽略规则核对消费者实际取得的内容。
 
