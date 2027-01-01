@@ -35,7 +35,9 @@
 
 Go 的 Run 只需要现成值时，在同包写 `var _ = boot.OnRun(DesktopRoot)`。模板直接列出契约，例如 `boot.Template{Inputs: []extension.Input{Commands, boot.HostCommands}}`。只有选中的入口才接入值。直接取单值要求实现，列表和映射允许为空，函数值由使用方调用。同一原生依赖图中若多个结果类型相同，使用具名消费者显式转换为不同的原生类型。
 
-需要计算、解包或执行操作时，用 `extension.Consume(keys, fn)` 声明消费者。首参接收单个值或具名结构体，其余参数沿用原生注入。用 `boot.Provide(reader)` 注册构造器，`boot.Invoke(reader)` 注册无返回值或只返回错误的调用。`boot.ProvideFor(impl, reader)` 随已选贡献注册构造器，`boot.OnRun(reader)` 随同包 Run 接入。模板可混合使用契约和消费者，如 `Inputs: []extension.Input{ReadProxy, boot.Checks}`。相同 Go 类型的不同契约使用独立标识，普通原生参数不触发扩展消费。
+需要计算、解包或执行操作时，用 `extension.Consume(inputs, fn)` 声明消费者。单个输入直接写契约。多个输入写 `extension.Inputs{APIs, Apps}`，对应函数前两个参数 `apis []API, apps []WebApp`，其余参数由运行端注入。`Factory` 和 `Generated` 的构造器遵循同一顺序。无扩展输入时写 `key.Factory(nil, build)` 或 `key.Generated()`。
+
+用 `boot.Provide(reader)` 注册构造器，`boot.Invoke(reader)` 注册无返回值或只返回错误的调用。`boot.ProvideFor(impl, reader)` 随已选贡献注册构造器，`boot.OnRun(reader)` 随同包 Run 接入。模板可混合使用契约和消费者，如 `Inputs: []extension.Input{ReadProxy, boot.Checks}`。相同 Go 类型的不同契约使用独立标识，普通原生参数不触发扩展消费。
 
 UI 在公开入口用 `extension.consume({ root: ui.applicationRoot, routes: ui.routes, providers: ui.providers, guards: ui.routeGuards, translations: ui.translations }, fn)` 描述应用所需输入。模板通过 `{{.Call "buildApplication"}}` 引用同目录声明。按目标和实例构造，原生回调接收已解析输入和应用上下文。新增输入只改消费声明及使用位置。
 
