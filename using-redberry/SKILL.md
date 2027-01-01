@@ -124,7 +124,9 @@ export const root = admin.applicationRoot.select();
 
 自定义入口用 `ui.applicationRoot.provide(ShopRoot)`，透明入口用 `ui.applicationRoot.disable()`。两者都需要从 `@red-berry-kit/ui/extensions` 导入 `ui` 命名空间。每个单值扩展只允许一个应用决策。应用实现优先，其次是唯一普通候选，再按默认或缺省处理。分层启动入口仍按 Run 规则选择。
 
-UI 的可选扩展 `ui.client` 关联生成配方 `requires_slot: frontend.client`。提供方在同目录的 `redberry_module.ts` 通过 `ui.client.provide({ template: true })` 关联 `redberry_module.http.ts.tmpl`。未选客户端时清理对应受管输出。Admin 入口、Auth 和 User 的 Provider 独立通过工厂输入要求客户端，关闭入口后仍须满足已选 Provider。
+需要按目标生成实现时，在普通入口通过 `key.generated()` 或 Go 的 `Key.Generated()` 声明。Web 在同目录的 `redberry_generate.ts` 用 `@red-berry-kit/ui/generate` 的 `generate(contribution, build)` 关联，返回 `files` 及默认导出值的 `index.ts`。Go 在独立子包 `generate/redberry_generate.go` 用 `red-berry-kit/boot/generate` 的 `generate.For`，返回同包源码并导出 `Value`。应用选择和工厂输入与手写实现相同。工具只在生成阶段执行，先检查来源和宿主权限。
+
+UI 的可选扩展 `ui.client` 接收普通或生成的客户端。Web 在 `redberry_module.ts` 声明 `ui.client.generated()`，在同目录的 `redberry_generate.ts` 用 `generate(client, build, recipe)` 关联生成函数与上游产物就绪后执行的工程配方。未选客户端时清理对应受管输出。Admin 入口、Auth 和 User 的 Provider 独立通过工厂输入要求客户端，关闭入口后仍须满足已选 Provider。
 
 同一项导航只在部分 Web 应用显示时，先核对参与模块。只在一个目标交付的模块放入对应应用。两边都需要模块时，由菜单消费方按应用配置决定可见性，后端独立校验权限。缺少业务开关时，在模块内补充策略。整模块替换用 [模块替代契约](references/standards/design.md#模块边界)。
 
