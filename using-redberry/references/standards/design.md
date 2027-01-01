@@ -33,7 +33,9 @@
 
 消费者必须有名字。声明只描述输入，运行端在调用位置引用该声明。没有有效调用时，独占输入和生成任务都退出。两个位置可复用同一声明，执行次数由原生调用决定。
 
-Go 在标准入口用 `extension.Consume(keys, fn)` 声明消费者。首参接收单个值或具名结构体，其余参数沿用原生注入。用 `boot.Provide(reader)` 注册构造器，`boot.Invoke(reader)` 注册无返回值或只返回错误的调用。`boot.ProvideFor(impl, reader)` 随已选贡献注册构造器，`boot.OnRun(reader)` 随同包 Run 接入。模板通过 `boot.Template{Consumers: []extension.ConsumerRef{reader}}` 引用消费者。相同 Go 类型的不同契约使用独立标识，普通原生参数不触发扩展消费。
+Go 的 Run 只需要现成值时，在同包写 `var _ = boot.OnRun(DesktopRoot)`。模板直接列出契约，例如 `boot.Template{Inputs: []extension.Input{Commands, boot.HostCommands}}`。只有选中的入口才接入值。直接取单值要求实现，列表和映射允许为空，函数值由使用方调用。同一原生依赖图中若多个结果类型相同，使用具名消费者显式转换为不同的原生类型。
+
+需要计算、解包或执行操作时，用 `extension.Consume(keys, fn)` 声明消费者。首参接收单个值或具名结构体，其余参数沿用原生注入。用 `boot.Provide(reader)` 注册构造器，`boot.Invoke(reader)` 注册无返回值或只返回错误的调用。`boot.ProvideFor(impl, reader)` 随已选贡献注册构造器，`boot.OnRun(reader)` 随同包 Run 接入。模板可混合使用契约和消费者，如 `Inputs: []extension.Input{ReadProxy, boot.Checks}`。相同 Go 类型的不同契约使用独立标识，普通原生参数不触发扩展消费。
 
 UI 在公开入口用 `extension.consume({ root: ui.applicationRoot, routes: ui.routes, providers: ui.providers, guards: ui.routeGuards, translations: ui.translations }, fn)` 描述应用所需输入。模板通过 `{{.Call "buildApplication"}}` 引用同目录声明。按目标和实例构造，原生回调接收已解析输入和应用上下文。新增输入只改消费声明及使用位置。
 

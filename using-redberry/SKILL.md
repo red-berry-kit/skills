@@ -52,9 +52,9 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 ## 使用模块
 
-交付值用 Provide / provide，本地读取用 Consume / consume，消费后继续对外提供用 Factory / factory。排查时从调用位置追到输入和入选实现，先看 `redberry inspect --slots --json` 的 consumers、calls 和 deliveries。
+交付值用 Provide / provide。Go 运行端只取值时用 `boot.OnRun(key)` 或在模板 Inputs 中列出契约。需要执行函数用 Consume / consume，消费后继续对外提供用 Factory / factory。排查时从调用位置追到输入和入选实现，先看 `redberry inspect --slots --json` 的 consumers、calls 和 deliveries。
 
-新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 11 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
+新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 12 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
 
 **先确认能力在哪里执行。** 沿一次真实操作追到读取权威状态、作出决定和写入结果的一方。宿主只调用远端服务时，优先复用公开 API 或已有客户端。确需在本地执行时，再核对宿主约束、直接及传递依赖。遇到不兼容，先查目标是否选错了服务端实现。涉及本地与远端权限时见[信任边界](references/standards/design.md#信任边界)。
 
