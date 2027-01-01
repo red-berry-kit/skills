@@ -81,59 +81,50 @@ Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 
 
 槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、消费类型与排序规则。
 
-消费方定义扩展，提供方引用扩展，应用可以选用公开贡献。Go 使用 `red-berry-kit/boot/extension`，TypeScript 从 `@red-berry-kit/ui` 导入 `extension`。输入 `extension.` 可查看操作。普通值、普通导出和同名类型不会创建装配关系。
+定义者使用框架，提供者面向扩展，应用面向贡献。定义扩展时 Go 使用 `red-berry-kit/boot/extension`，TypeScript 从 `@red-berry-kit/ui` 导入 `extension`。定义方输入 `extension.` 查看基数。提供方在扩展符号后输入点号查看可用方法，应用在单值贡献后输入点号选用实现。普通值、普通导出和同名类型不会创建装配关系。
 
 | 用途 | TypeScript | Go |
 | --- | --- | --- |
-| 必需或可选单值 | `single<T>()`、`optional<T>()` | `Single[T]()`、`Optional[T]()` |
-| 列表或字符串键映射 | `list<T>()`、`map<T>()` | `List[T]()`、`Map[T]()` |
-| 贡献值，包括函数本身 | `provide(key, value)` | `Provide(key, value)` |
-| 用输入构造实现 | `factory(key, inputs, build)` | `Factory(key, inputs, build)` |
-| 选用现有单值贡献 | `select(contribution)` | `Select(contribution)` |
-| 关闭可选单值 | `disable(key)` | `Disable(key)` |
+| 必需或可选单值 | `extension.single<T>()`、`extension.optional<T>()` | `extension.Single[T]()`、`extension.Optional[T]()` |
+| 列表或字符串键映射 | `extension.list<T>()`、`extension.map<T>()` | `extension.List[T]()`、`extension.Map[T]()` |
+| 贡献值，包括函数本身 | `key.provide(value)` | `key.Provide(value)` |
+| 用输入构造实现 | `key.factory(inputs, build)` | `key.Factory(inputs, build)` |
+| 选用现有单值贡献 | `contribution.select()` | `contribution.Select()` |
+| 关闭可选单值 | `key.disable()` | `key.Disable()` |
 
 在公开直接目录的 `redberry_module.go` 声明包级符号。例如模块使用现有构造器提供检查，普通依赖继续由 Go 注入图解析。
 
 ```go
-import (
-    boot "red-berry-kit/boot/backend"
-    "red-berry-kit/boot/extension"
-)
+import boot "red-berry-kit/boot/backend"
 
-var CheckContribution = extension.Factory(boot.Checks, nil, NewCheck)
+var CheckContribution = boot.Checks.Factory(nil, NewCheck)
 ```
 
 Web 使用 `redberry_module.ts`，模块可通过 `/extensions` 公开契约和可选用的贡献。以下两项分别提供路由函数和具有客户端需求的 Provider。业务实现从本模块导入。
 
 ```ts
-import { extension } from "@red-berry-kit/ui";
 import * as ui from "@red-berry-kit/ui/extensions";
-import { createProvider, createRoutes } from "./implementation";
+import { buildProvider, createRoutes } from "./implementation";
 
-export const routes = extension.provide(ui.routes, createRoutes);
-export const provider = extension.factory(
-  ui.providers,
-  { client: ui.client },
-  () => createProvider,
-);
+export const routes = ui.routes.provide(createRoutes);
+export const provider = ui.providers.factory({ client: ui.client }, buildProvider);
 ```
 
-工厂输入只引用扩展。可选单值作为工厂输入时，该工厂一旦入选就要求它存在。集合输入允许为空，列表和映射完整接收有效贡献，重复键失败。业务模块决定菜单、权限和执行顺序。
+工厂输入只引用扩展。`buildProvider` 通过输入的 `client.api` 调用业务接口。需要拦截请求时，在返回的 Provider 工厂中调用 `client.getTransport()`。此时已绑定当前应用。公共上下文不再传入 api 和 http。可选单值作为工厂输入时，该工厂一旦入选就要求它存在。集合输入允许为空，列表和映射完整接收有效贡献，重复键失败。业务模块决定菜单、权限和执行顺序。
 
 ### 选择与装配（应用）
 
 同一目标只有一个入口时自动使用。需要消歧时，在该目标公开直接目录的 `redberry_module.ts` 中引用已安装的直接依赖。引用保留贡献原有的需求、来源及运行环境。
 
 ```ts
-import { extension } from "@red-berry-kit/ui";
 import * as admin from "@red-berry-kit/admin/extensions";
 
-export const root = extension.select(admin.applicationRoot);
+export const root = admin.applicationRoot.select();
 ```
 
-自定义入口用 `extension.provide(ui.applicationRoot, ShopRoot)`，透明入口用 `extension.disable(ui.applicationRoot)`。两者都需要从 `@red-berry-kit/ui/extensions` 导入 `ui` 命名空间。每个单值扩展只允许一个应用决策。应用实现优先，其次是唯一普通候选，再按默认或缺省处理。分层启动入口仍按 Run 规则选择。
+自定义入口用 `ui.applicationRoot.provide(ShopRoot)`，透明入口用 `ui.applicationRoot.disable()`。两者都需要从 `@red-berry-kit/ui/extensions` 导入 `ui` 命名空间。每个单值扩展只允许一个应用决策。应用实现优先，其次是唯一普通候选，再按默认或缺省处理。分层启动入口仍按 Run 规则选择。
 
-UI 的可选扩展 `ui.client` 关联生成配方 `requires_slot: frontend.client`。提供方在同目录的 `redberry_module.ts` 通过 `extension.provide(ui.client, { template: true })` 关联 `redberry_module.http.ts.tmpl`。未选客户端时清理对应受管输出。Admin 入口、Auth 和 User 的 Provider 独立通过工厂输入要求客户端，关闭入口后仍须满足已选 Provider。
+UI 的可选扩展 `ui.client` 关联生成配方 `requires_slot: frontend.client`。提供方在同目录的 `redberry_module.ts` 通过 `ui.client.provide({ template: true })` 关联 `redberry_module.http.ts.tmpl`。未选客户端时清理对应受管输出。Admin 入口、Auth 和 User 的 Provider 独立通过工厂输入要求客户端，关闭入口后仍须满足已选 Provider。
 
 同一项导航只在部分 Web 应用显示时，先核对参与模块。只在一个目标交付的模块放入对应应用。两边都需要模块时，由菜单消费方按应用配置决定可见性，后端独立校验权限。缺少业务开关时，在模块内补充策略。整模块替换用 [模块替代契约](references/standards/design.md#模块边界)。
 
@@ -148,7 +139,7 @@ UI 的可选扩展 `ui.client` 关联生成配方 `requires_slot: frontend.clien
 | 无效槽位引用 | 是否写成短名或缺少 `#` |
 | 列表和映射不允许筛选或关闭 | 删除对集合的 select 或 disable，检查目标参与范围与模块配置 |
 | 引用未知槽位 | 所有者是否安装、槽位名是否一致 |
-| 单值槽要求唯一实现 | 通过 extension.select 引用唯一公开贡献 |
+| 单值槽要求唯一实现 | 通过 contribution.select() 引用唯一公开贡献 |
 | 显式选择未安装、未知或与目标不兼容 | 检查目标源码、公开入口、直接依赖和参与范围 |
 | 适配器不支持槽类型 | 内置目标用了不支持的槽位类型；自定义平台不受此限 |
 
