@@ -21,7 +21,11 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 同批模块用一次 `redberry add ./modules/invoice ./modules/order` 或 `redberry rm local/shop/modules/invoice local/shop/modules/order` 变更，预览追加 `--dry-run`。应用自行管理前端依赖与工作区。官方 Web 模板依次执行 `redberry install`、`pnpm install` 和 `redberry gen`。其他工程按项目说明准备工具后执行 `redberry gen`，CI 用 `redberry gen --locked`。按 `redberry inspect --effective --json` 的 plans 中的选中贡献、targets.apps 和 targets.active_defaults 核对实际入口、目标来源与启用的默认目标。业务模块按标准入口贡献页面或其他扩展。先用 `redberry inspect` 查看装配。Go 应用在根目录运行 `go run .`。只有提供独立平台时使用 `redberry create mod board --assembly`。
 
-## 简洁至上
+## 直观优先
+
+先让研发人员从源码看懂谁提供、谁消费、谁选择以及何时执行。优先顺序为直观、明确、一致、原生、简洁、优雅。不要为了减少操作数量而隐藏依赖，也不必为模块内部的每个函数创建公开扩展。
+
+框架负责模块管理、扩展协作和自动装配。业务行为与资源管理由模块和运行端决定。先用真实业务示例说明默认、替换与失败的预期，再核对装配计划和实际运行。
 
 约定优于配置。标准入口、公开类型和已选模块能唯一确定的事实只声明一次。合理默认值须可追踪、可覆盖，不能推测凭据、权限和外部地址。默认实现自动退让，业务提供唯一实现时只装配该实现。歧义、无效选择和构造失败直接报告，禁止回退放行。
 
@@ -29,7 +33,7 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 红莓负责 Go 工程的自动装配。Web、终端、MyGo 共用模块约定。ui 是可选方案，第三方模块可独立定义扩展并接收业务贡献。选择模块后生成，应用用原生工具开发、运行和构建。不要把应用命令挂到红莓 CLI。
 
-评审时用最短业务路径验证默认、覆盖、冲突与失败，核对清单、锁和实际生效的实现。新增必填字段或人工步骤须说明无法推导的真实差异。
+排障时核对清单、锁和实际生效的实现。新增必填字段或人工步骤须说明无法推导的真实差异。
 
 应用自身的 Run 优先，其次选择唯一提供 Run 的直接依赖。没有 Run 时，主装配器发现的直接命令宿主可接管启动。Boot 将入口映射到 `red-berry-kit/boot#entry`。主装配器的启动发现不能依赖工具准备。根应用与已选贡献的 `constraints` 共同生效。`excludes.module` 检查实际依赖（含传递依赖），`excludes.platform` 检查生效目标，`excludes.selected` 检查目标内选中的契约。发生冲突时不重选。
 
@@ -48,7 +52,9 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 ## 使用模块
 
-新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 10 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
+交付值用 Provide / provide，本地读取用 Consume / consume，消费后继续对外提供用 Factory / factory。排查时从调用位置追到输入和入选实现，先看 `redberry inspect --slots --json` 的 consumers、calls 和 deliveries。
+
+新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 11 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
 
 **先确认能力在哪里执行。** 沿一次真实操作追到读取权威状态、作出决定和写入结果的一方。宿主只调用远端服务时，优先复用公开 API 或已有客户端。确需在本地执行时，再核对宿主约束、直接及传递依赖。遇到不兼容，先查目标是否选错了服务端实现。涉及本地与远端权限时见[信任边界](references/standards/design.md#信任边界)。
 
@@ -81,7 +87,7 @@ Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 
 
 槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、消费类型与排序规则。
 
-定义者使用框架，提供者面向扩展，应用面向贡献。定义扩展时 Go 使用 `red-berry-kit/boot/extension`，TypeScript 从 `@red-berry-kit/ui` 导入 `extension`。定义方输入 `extension.` 查看基数。提供方在扩展符号后输入点号查看可用方法，应用在单值贡献后输入点号选用实现。普通值、普通导出和同名类型不会创建装配关系。
+定义者公开契约，提供者向契约贡献实现，消费者显式引用输入，应用选择实现。定义扩展时 Go 使用 `red-berry-kit/boot/extension`，TypeScript 从 `@red-berry-kit/ui` 导入 `extension`。定义方输入 `extension.` 查看基数。提供方在扩展符号后输入点号查看可用方法，应用在单值贡献后输入点号选用实现。普通值、普通导出和同名类型不会创建装配关系。
 
 | 用途 | TypeScript | Go |
 | --- | --- | --- |
@@ -91,6 +97,7 @@ Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 
 | 生成实现 | `key.generated(inputs)` | `key.Generated(inputs)` |
 | 列表或字符串键映射 | `extension.list<T>()`、`extension.map<T>()` | `extension.List[T]()`、`extension.Map[T]()` |
 | 贡献值，包括函数本身 | `key.provide(value)` | `key.Provide(value)` |
+| 本地消费输入 | `extension.consume(inputs, fn)` | `extension.Consume(inputs, fn)` |
 | 用输入构造实现 | `key.factory(inputs, build)` | `key.Factory(inputs, build)` |
 | 选用现有单值贡献 | `contribution.select()` | `contribution.Select()` |
 | 关闭单值 | `key.disable()` | `key.Disable()` |
@@ -129,7 +136,7 @@ import * as admin from "@red-berry-kit/admin/extensions";
 export const root = admin.applicationRoot.select();
 ```
 
-自定义入口用 `ui.applicationRoot.provide(ShopRoot)`，透明入口用 `ui.applicationRoot.disable()`。两者都需要从 `@red-berry-kit/ui/extensions` 导入 `ui` 命名空间。每个单值扩展只允许一个应用决策。应用实现优先，其次是唯一普通候选，再按默认或缺省处理。分层启动入口仍按 Run 规则选择。
+自定义入口用 `ui.applicationRoot.provide(ShopRoot)`，透明入口用 `ui.defaultRoot.select()`。应用根是必需输入，禁用后生成会失败。两者都需要从 `@red-berry-kit/ui/extensions` 导入 `ui` 命名空间。每个单值扩展只允许一个应用决策。应用实现优先，其次是唯一普通候选，再按默认或缺省处理。分层启动入口仍按 Run 规则选择。
 
 需要按目标生成实现时，在普通入口通过 `key.generated()` 或 Go 的 `Key.Generated()` 声明。Web 在同目录的 `redberry_generate.ts` 用 `@red-berry-kit/ui/generate` 的 `generate(contribution, build)` 关联，返回 `files` 及默认导出实例构造器的 `index.ts`。Go 在独立子包 `generate/redberry_generate.go` 用 `red-berry-kit/boot/generate` 的 `generate.For`，返回同包源码并导出构造器 `Build`。应用选择和工厂输入与手写实现相同。工具只在生成阶段执行，先检查来源和宿主权限。
 
