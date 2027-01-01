@@ -48,7 +48,7 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 ## 使用模块
 
-新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 8 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
+新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 9 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
 
 **先确认能力在哪里执行。** 沿一次真实操作追到读取权威状态、作出决定和写入结果的一方。宿主只调用远端服务时，优先复用公开 API 或已有客户端。确需在本地执行时，再核对宿主约束、直接及传递依赖。遇到不兼容，先查目标是否选错了服务端实现。涉及本地与远端权限时见[信任边界](references/standards/design.md#信任边界)。
 
@@ -67,7 +67,7 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 **核对直接依赖。** Go 和前端按真实文件归属检查直接依赖，包含测试、类型引用和再导出。使用当前 CLI 的 `redberry check` 核对发布结果及 Go 边界，前端按项目入口执行边界检查。集成工程通过后，再从独立应用验证最小依赖闭包和替代实现。
 
-**项目装配必须由 Red Berry CLI 生成。** 应用通过清单选择目标和绑定，模块通过约定入口与插槽声明提供能力，应用入口使用生成的装配选项。禁止在应用入口手工拼接模块、资源、配置、命令或槽值组，禁止用手写 Fx 注册补齐缺失接线。接线缺失时修正声明和生成输入，再重新生成。模块内部可用 Fx 声明构造器与调用，模块测试可构造隔离测试图。
+**项目装配必须由 Red Berry CLI 生成。** 应用通过清单声明目标，通过源码选择实现，模块通过约定入口与插槽声明提供能力，应用入口使用生成的装配选项。禁止在应用入口手工拼接模块、资源、配置、命令或槽值组，禁止用手写 Fx 注册补齐缺失接线。接线缺失时修正声明和生成输入，再重新生成。模块内部可用 Fx 声明构造器与调用，模块测试可构造隔离测试图。
 
 ## 入口与多前端
 
@@ -79,58 +79,77 @@ Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 
 
 ## 插槽声明
 
-槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、筛选、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、消费类型与排序规则。
+槽位适合由应用选择实现的跨模块协作。固定调用另一个模块的能力时，使用已声明的公开入口和依赖。只有实际目标需要追加、按键取用或切换实现，才考虑插槽。优先复用已有槽位，新增前先确定谁拥有消费语义、空槽和冲突如何处理、消费类型与排序规则。
 
-Go 类型槽的消费方用 `Extensions` 声明扩展，按字段类型注入实际需要的依赖。命令、配置检查和运行入口复用同一组构造器，各自按需解析。生成器为无贡献的集合提供空值，直接请求切片，避免可选注入掩盖缺失依赖。提供方显式标注 `boot.Extension[T]`。命令、配置检查和迁移资源遵循同一发现约定。命令使用 `appcli.Command` 或 `boot.HostCommand`，检查使用 `boot.ConfigCheck`，驱动和脚本分别使用 `database.Driver` 与 `database.Migration`。数据库按提供模块检查迁移资源的唯一性，连接就绪后才读取脚本。
+消费方定义扩展，提供方引用扩展，应用可以选用公开贡献。Go 使用 `red-berry-kit/boot/extension`，TypeScript 从 `@red-berry-kit/ui` 导入 `extension`。输入 `extension.` 可查看操作。普通值、普通导出和同名类型不会创建装配关系。
 
-### 按声明角色查契约
+| 用途 | TypeScript | Go |
+| --- | --- | --- |
+| 必需或可选单值 | `single<T>()`、`optional<T>()` | `Single[T]()`、`Optional[T]()` |
+| 列表或字符串键映射 | `list<T>()`、`map<T>()` | `List[T]()`、`Map[T]()` |
+| 贡献值，包括函数本身 | `provide(key, value)` | `Provide(key, value)` |
+| 用输入构造实现 | `factory(key, inputs, build)` | `Factory(key, inputs, build)` |
+| 选用现有单值贡献 | `select(contribution)` | `Select(contribution)` |
+| 关闭可选单值 | `disable(key)` | `Disable(key)` |
 
-- **槽位 ID** 是 `<所有者模块 ID>#<槽位名>`，由定义槽位的模块决定。显式跨模块引用和应用 `slot_bindings` 使用完整 ID。自动发现的类型槽由入口声明推导，无需再填一份清单。
-- **贡献 ID** 是 `<贡献模块 ID>#<贡献 id>`，由声明贡献的模块决定。应用写 `contributions.include` 时，用查询结果的 `qualified_id`。短 `id` 与映射槽位的业务键 `key` 可各自取值。
-- **目标绑定** 仅用于允许手动选择的单值扩展，由应用声明，写在根清单 `slot_bindings`、`apps.<应用>.slot_bindings` 或 `slot_targets.<目标>.slot_bindings`。
-- **显式绑定的平台接口** 由所有者用 `contract` 声明。平台和消费类型写在一起，生成接线负责校验。
+在公开直接目录的 `redberry_module.go` 声明包级符号。例如模块使用现有构造器提供检查，普通依赖继续由 Go 注入图解析。
 
-### 定义（所有者）
+```go
+import (
+    boot "red-berry-kit/boot/backend"
+    "red-berry-kit/boot/extension"
+)
 
-- Go 可在任一公开直接子目录的 `redberry_module.go` 声明 `type Extensions struct`，本包类型和默认构造器按该目录定位，Web 可在任一公开直接子目录的 `redberry_module.ts` 声明 `export interface Extensions`。仅识别直接字段，每个契约只能出现一次。Go 支持同模块贡献，跨模块贡献须直接依赖契约模块。禁止在 YAML 声明匿名 Go 类型契约。Web 消费字段从本模块相对路径具名导入契约，外部贡献方按逻辑模块 ID 从所有者的公开入口具名导入契约。贡献从标准 `.ts` 入口导出，无需包根导出。Web 安装阶段不执行解析，执行 `redberry gen` 使 ui 准备 TypeScript 并更新发现索引，然后再用 `redberry inspect --slots` 核对。
-- `targets` 非空时只对这些目标生效，省略表示全部兼容目标；目标平台与契约平台不一致时不参与装配。
-- Go 使用 `T`、`[]T` 或 `map[string]T`，Web 使用 `field: T`（必填）、`field?: T`（可选）或 `field: T[]`（默认空数组）。从目标的 `extensions.ts` 取得消费模块的类型化对象。
-- 要求应用显式依赖才启用时声明 `requires_direct`；该依赖不在应用直接依赖中时槽位标为未启用，贡献不入选，也不做唯一性校验。
-- 集合直接由定义方消费。需要替换处理方式时另定义单值处理器，定义方按业务顺序将条目交给选中的处理器一次，错误直接上报。
+var CheckContribution = extension.Factory(boot.Checks, nil, NewCheck)
+```
 
-### 贡献（贡献方）
+Web 使用 `redberry_module.ts`，模块可通过 `/extensions` 公开契约和可选用的贡献。以下两项分别提供路由函数和具有客户端需求的 Provider。业务实现从本模块导入。
 
-- 显式引用槽位不会自动建立模块依赖。跨模块类型贡献须直接依赖契约所有者，包含仅导入类型的情况。
-- Go 标准入口构造器返回 `boot.Extension[T]`，实现放入 Value 字段。Web 标准入口使用 `export const name: Extension<T>`，从 ui 和契约所属模块具名导入类型。Web 扩展在公开直接子目录的 `redberry_module.ts` 声明和贡献，无需在清单重复声明类型。若某项贡献额外要求同一目标选中其他扩展，在模块清单的 `slots.contributes` 为对应入口补充 `requires`。例如唯一入口可写 `{slot: "ui#ApplicationRoot", requires: ["ui#http"]}`。Provider 工厂通过 `extensions` 接收本模块的消费结果。Web 工厂用 `export const name = factory satisfies Extension<T>` 保留调用参数类型。变量已有业务类型标注时，可以写 `export const action: Action = (value satisfies Extension<Action>)`。同一贡献只标记一次 `Extension`。两端都直接引用框架的扩展标记，禁止通过类型别名或转导出间接标记。切片可一次提供多项。普通返回值不参与类型扩展发现。
-- 映射槽需要唯一业务键。命令名称由命令对象声明。
-- 显式贡献按 `order` 升序，同序时按标识稳定排序。自动发现的类型槽按完整贡献标识形成计划，不能用清单覆盖顺序。Web 的 Provider 和路由守卫按依赖在外、消费方在内嵌套。运行时有业务顺序要求时，按所有者的公开契约在源码中声明。
-- 删除声明后不得再由历史接线注册；入口缺失或类型不符在生成或构建阶段失败，不在运行期静默跳过。
+```ts
+import { extension } from "@red-berry-kit/ui";
+import * as ui from "@red-berry-kit/ui/extensions";
+import { createProvider, createRoutes } from "./implementation";
 
-### 消费（使用贡献的模块）
+export const routes = extension.provide(ui.routes, createRoutes);
+export const provider = extension.factory(
+  ui.providers,
+  { client: ui.client },
+  () => createProvider,
+);
+```
 
-按平台约定取得选中贡献。显式跨模块绑定使用完整槽位 ID，类型槽按已声明的契约消费。所有者决定如何处理空值、选择业务键以及是否继续执行后续环节，贡献方仅承担公开契约赋予的职责。走 Go/Fx 生成路径时交出约定返回类型的导出构造器，标准后端插槽可按公开类型直接声明，复杂目标查所有者的 `binding`。使用支持预设的 CLI 时先用 `redberry inspect --effective` 核对实际依赖。消费端使用独立入口还是平台值组以安装版本的契约为准。
+工厂输入只引用扩展。可选单值作为工厂输入时，该工厂一旦入选就要求它存在。集合输入允许为空，列表和映射完整接收有效贡献，重复键失败。业务模块决定菜单、权限和执行顺序。
 
 ### 选择与装配（应用）
 
-- 先按目标闭包与激活条件确定有效贡献。列表和映射自动聚合全部有效贡献，映射键重复时报错。允许绑定的单值扩展用 `contributions.include` 指定实现，可选时用 `contributions.enabled: false` 关闭。两者互斥。单值默认实现在业务实现出现时退让。
-- Web 目标自动使用范围内唯一的 `ApplicationRoot` 贡献。多个实现时用该目标的 `slot_bindings` 选择 `red-berry-kit/ui#ApplicationRoot` 下的 `contributions.include`。只为选中的贡献核对 `requires`，例如 Admin 要求 UI 客户端。
-- 参与范围按各目标的依赖闭包计算；应用直接依赖只证明声明许可，不扩大目标范围。显式空模块列表不组合外部模块，不回退为全部。
+同一目标只有一个入口时自动使用。需要消歧时，在该目标公开直接目录的 `redberry_module.ts` 中引用已安装的直接依赖。引用保留贡献原有的需求、来源及运行环境。
+
+```ts
+import { extension } from "@red-berry-kit/ui";
+import * as admin from "@red-berry-kit/admin/extensions";
+
+export const root = extension.select(admin.applicationRoot);
+```
+
+自定义入口用 `extension.provide(ui.applicationRoot, ShopRoot)`，透明入口用 `extension.disable(ui.applicationRoot)`。两者都需要从 `@red-berry-kit/ui/extensions` 导入 `ui` 命名空间。每个单值扩展只允许一个应用决策。应用实现优先，其次是唯一普通候选，再按默认或缺省处理。分层启动入口仍按 Run 规则选择。
+
+UI 的可选扩展 `ui.client` 关联生成配方 `requires_slot: frontend.client`。提供方在同目录的 `redberry_module.ts` 通过 `extension.provide(ui.client, { template: true })` 关联 `redberry_module.http.ts.tmpl`。未选客户端时清理对应受管输出。Admin 入口、Auth 和 User 的 Provider 独立通过工厂输入要求客户端，关闭入口后仍须满足已选 Provider。
 
 同一项导航只在部分 Web 应用显示时，先核对参与模块。只在一个目标交付的模块放入对应应用。两边都需要模块时，由菜单消费方按应用配置决定可见性，后端独立校验权限。缺少业务开关时，在模块内补充策略。整模块替换用 [模块替代契约](references/standards/design.md#模块边界)。
 
 ### 贡献没生效时停在哪一步
 
-依赖解析后，用 `redberry inspect --slots` 查实际目标。发现状态为 `pending` 或 `stale` 时，说明索引尚未就绪。仅审查时记录缺口，允许变更时执行 `redberry gen` 再查询。**未启用**时检查 `requires_direct`，对 `graph:"commands"` 字段还要检查 `requires_selection` 指向的命令模板是否入选，不要靠改 `include` 绕过。**未选中**时查目标参与集合与绑定；如果计划符合预期，不改贡献实现。**已选中但行为未证实**时转查生成入口、类型和真实调用。声明校验报错时当前输入未通过，上次生成的产物只能用于对照，修正后重查目标计划并重新生成。
+依赖解析后，用 `redberry inspect --slots` 核对目标。发现状态为 `pending` 或 `stale` 时，允许修改工程才执行 `redberry gen` 重建索引。未启用时查直接依赖、命令模板和目标范围。未选中时查源码决策。已选中时再核对生成入口、类型和实际调用。声明错误时保留的上批产物只能用于对照。
 
 ### 报错定位
 
 | 报错片段 | 核对位置 |
 | --- | --- |
 | 无效槽位引用 | 是否写成短名或缺少 `#` |
-| 列表和映射不允许筛选或关闭 | 删除整条集合绑定，检查目标参与范围与模块配置 |
+| 列表和映射不允许筛选或关闭 | 删除对集合的 select 或 disable，检查目标参与范围与模块配置 |
 | 引用未知槽位 | 所有者是否安装、槽位名是否一致 |
-| 单值槽要求唯一实现 | 只选择一个实现，检查 `include` 范围 |
-| 显式选择贡献未安装、未知或与目标不兼容 | `include` 中的贡献 ID 写错或不参与该目标 |
+| 单值槽要求唯一实现 | 通过 extension.select 引用唯一公开贡献 |
+| 显式选择未安装、未知或与目标不兼容 | 检查目标源码、公开入口、直接依赖和参与范围 |
 | 适配器不支持槽类型 | 内置目标用了不支持的槽位类型；自定义平台不受此限 |
 
 ## 编写模块
@@ -164,7 +183,7 @@ Go 类型槽的消费方用 `Extensions` 声明扩展，按字段类型注入实
 
 在调用处读一次 `包名.入口`。如果调用方需要了解目录层级或内部实现才能认出它调用的能力，试着用模块名或实际职责来表达。再沿真实导入、槽位声明和生成接线找依赖方，判断调整名称是包内整理，还是需要协同迁移公开契约。
 
-判断一段接线应放哪，先问改变目标选择时谁应当改代码。模块拥有构造与实现，应用在清单选择，CLI 据此生成接线。运行库能接收手写选项、隔离测试能单独跑通，只说明这些入口能验证运行行为。项目接入从[CLI 装配](#使用模块)出发，说明怎样声明，再核对生成后的真实调用。
+判断一段接线应放哪，先问改变目标选择时谁应当改代码。模块拥有构造与实现，应用在标准源码入口选择实现，CLI 据此生成接线。运行库能接收手写选项、隔离测试能单独跑通，只说明这些入口能验证运行行为。项目接入从[CLI 装配](#使用模块)出发，说明怎样声明，再核对生成后的真实调用。
 
 | 哪类变化 | 放在哪个角色 | 何时调整 |
 | --- | --- | --- |
@@ -191,7 +210,7 @@ Go 类型槽的消费方用 `Extensions` 声明扩展，按字段类型注入实
 | 跨宿主调用受保护操作 | 按[信任边界](references/standards/design.md#信任边界)逐个入口核对允许与拒绝后的权威状态 | 有权时操作生效，缺少必要条件时受保护状态不变；看不到结果时记未验证。 |
 | 调整模块内分层 | 约定入口的生成结果、实际依赖方向，以及改动触及的公开路径 | 入口仍被发现；业务不依赖协议类型或生成接线。同一规则在相关入口的允许与拒绝路径都一致。 |
 | 改模块或生成输入 | 项目生成入口、生成前后产物和项目一致性检查 | 变化来自受控输入，同输入再次生成无差异。 |
-| 改定义、贡献、消费或绑定 | 目标的只读查询、平台构建或类型检查及实际使用 | 计划的提供方和贡献与预期一致，入口类型匹配，实际消费生效。变更触及的空槽、冲突、停用及相邻目标也符合契约，逐个撤掉相关必要条件观察拒绝或约定的空槽行为。 |
+| 改定义、贡献、消费或应用决策 | 目标的只读查询、平台构建或类型检查及实际使用 | 计划的提供方和贡献与预期一致，入口类型匹配，实际消费生效。变更触及的空槽、冲突、停用及相邻目标也符合契约，逐个撤掉相关必要条件观察拒绝或约定的空槽行为。 |
 | 交付或改变可复用模块的默认能力 | 由未参与实现的验收者在干净应用通过真实 CLI 添加模块，按手册配置并运行核心操作 | 消费者只按模块约定配置即可使用，模块专属默认接线已随模块交付。 |
 | 改多应用的路由、资源或交付 | [独立应用边界](references/standards/design.md#独立应用边界)所列场景 | 目标自有入口和资源正常，相邻应用间的隔离继续符合声明。 |
 
