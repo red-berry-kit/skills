@@ -33,11 +33,13 @@
 
 消费者必须有名字。声明只描述输入，运行端在调用位置引用该声明。没有有效调用时，独占输入和生成任务都退出。两个位置可复用同一声明，执行次数由原生调用决定。
 
-Go 的 Run 只需要现成值时，在同包写 `var _ = boot.OnRun(DesktopRoot)`。模板直接列出契约，例如 `boot.Template{Inputs: []extension.Input{Commands, boot.HostCommands}}`。只有选中的入口才接入值。直接取单值要求实现，列表和映射允许为空，函数值由使用方调用。同一原生依赖图中若多个结果类型相同，使用具名消费者显式转换为不同的原生类型。
+公开名在定义、外部引用和装配诊断里应当都能说明业务含义。例子是 `web.Server` 定义契约，`web.DefaultServer` 提供默认实现，`web.OpenAPI` 消费输入生成文档。类型和声明各有身份，选择实现时引用贡献符号，查看列表时查契约名，如 `web.Apps`。
 
-需要计算、解包或执行操作时，用 `extension.Consume(inputs, fn)` 声明消费者。单个输入直接写契约。多个输入写 `extension.Inputs{APIs, Apps}`，对应函数前两个参数 `apis []API, apps []WebApp`，其余参数由运行端注入。`Factory` 和 `Generated` 的构造器遵循同一顺序。无扩展输入时写 `key.Factory(nil, build)` 或 `key.Generated()`。
+Go 的 Run 只需要现成值时，在同包写 `var _ = boot.OnRun(DesktopRoot)`。模板直接列出契约，例如 `boot.Template{Inputs: []extension.EntryInput{Commands, boot.HostCommands}}`。只有选中的入口才接入值。直接取单值要求实现，列表和映射允许为空，函数值由使用方调用。同一原生依赖图中若多个结果类型相同，使用具名消费者显式转换为不同的原生类型。
 
-原生构造器需要已选的会话值时，写 `var _ = boot.Provide(Sessions)`。需要转换时传入具名消费者，如 `boot.Provide(reader)`。两种写法都按需构造。`boot.ProvideFor(impl, input)` 只随本模块的已选实现生效。`boot.Invoke(reader)` 只调用无返回值或仅返回 error 的消费者。`boot.OnRun(input)` 随同包 Run 接入。模板可混合使用契约和消费者，如 `Inputs: []extension.Input{ReadProxy, boot.Checks}`。相同 Go 类型的不同契约使用独立标识，普通原生参数不触发扩展消费。同一原生图需要区分同类型结果时，用消费者显式转成不同类型。
+需要计算、解包或执行操作时，用 `extension.Consume(inputs, fn)` 声明消费者。单个输入直接写契约。多个输入写 `extension.Inputs{APIs, Apps}`，对应函数前两个参数 `apis []API, apps []App`，其余参数由运行端注入。`Factory` 和 `Generated` 的构造器遵循同一顺序。无扩展输入时写 `key.Factory(nil, build)` 或 `key.Generated()`。
+
+原生构造器需要已选的会话值时，写 `var _ = boot.Provide(Sessions)`。需要转换时传入具名消费者，如 `boot.Provide(reader)`。两种写法都按需构造。`boot.ProvideFor(impl, input)` 只随本模块的已选实现生效。`boot.Invoke(reader)` 只调用无返回值或仅返回 error 的消费者。`boot.OnRun(input)` 随同包 Run 接入。模板可混合使用契约和消费者，如 `Inputs: []extension.EntryInput{ReadProxy, boot.Checks}`。相同 Go 类型的不同契约使用独立标识，普通原生参数不触发扩展消费。同一原生图需要区分同类型结果时，用消费者显式转成不同类型。
 
 列表默认接收 `[]T`。要逐项读取来源时，在 Go 消费者或构造器的输入位置写 `Migrations.WithSource()`，对应参数为 `[]extension.Sourced[Migration]`。每项的 `Module` 是实际提供模块 ID，`Value` 是原值。两种视图沿用同一批贡献及顺序。
 

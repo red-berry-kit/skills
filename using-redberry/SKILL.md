@@ -107,7 +107,7 @@ Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 
 ```go
 import boot "red-berry-kit/boot/backend"
 
-var CheckContribution = boot.Checks.Factory(nil, NewCheck)
+var ConfigCheck = boot.Checks.Factory(nil, NewCheck)
 ```
 
 Web 使用 `redberry_module.ts`，模块可通过 `/extensions` 公开契约和可选用的贡献。以下两项分别提供路由函数和具有客户端需求的 Provider。业务实现从本模块导入。
@@ -121,6 +121,8 @@ export const provider = ui.providers.factory({ client: ui.client }, buildProvide
 ```
 
 模块依赖决定可引用范围。定义可用 `extension.single<T>(extension.directProviders)` 或在 Go 定义中传入 `extension.DirectProviders` 限制提供者为应用自身及直接依赖。集合也支持该策略。默认接纳目标内合格的间接来源。资格按逻辑依赖边确定，替代保留实际实现身份。应用选择或自有普通实现优先，其次是普通贡献，最后是默认贡献。仅在有效消费路径上校验最高有效层唯一性。选择本身不会启动实现。
+
+命名时结合包名和接收者。用 `web.Server` 表达契约、`web.DefaultServer` 表达贡献、`web.OpenAPI` 表达消费结果。Go 的 `extension.EntryInput` 表示入口接受的契约或具名消费者，`extension.Inputs` 列出多个函数参数对应的契约。
 
 Go 的 Consume、Factory 与生成的 Build 按位置接收输入。单个直接写契约，多个写 `extension.Inputs{APIs, Apps}`，依次对应前两个参数。其余参数按原生类型注入。列表需要逐项来源时写 `Items.WithSource()`，接收 `[]extension.Sourced[Item]`，通过 Module 和 Value 读取实际提供模块 ID 及原值。Web 用具名对象解构。直接引用单值要求实际实现，`key.optional()` 允许该字段为 `undefined`，Go 用 `key.Optional()` 接收 `extension.Option[T]` 并检查 `Present`。仅无候选或显式禁用时可缺省。可选边仍参与激活、消歧和循环校验。集合允许为空，列表完整聚合，映射键重复失败。
 
