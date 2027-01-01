@@ -48,7 +48,7 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 ## 使用模块
 
-新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 9 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
+新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 10 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
 
 **先确认能力在哪里执行。** 沿一次真实操作追到读取权威状态、作出决定和写入结果的一方。宿主只调用远端服务时，优先复用公开 API 或已有客户端。确需在本地执行时，再核对宿主约束、直接及传递依赖。遇到不兼容，先查目标是否选错了服务端实现。涉及本地与远端权限时见[信任边界](references/standards/design.md#信任边界)。
 
@@ -75,7 +75,7 @@ CLI 只收集模块根的公开直接子目录内的标准入口。平台从候�
 
 Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 映射到标准入口。核对真实文件、直接依赖和替代身份，不能从宿主安装位置猜契约，不能借入口开放任意子路径。普通库可保留合法的公开导出。
 
-多前端先按应用核对参与模块、入口和客户端，再查[独立应用边界](references/standards/design.md#独立应用边界)。选中 Admin 入口时必须有生效的 HTTP 客户端，关闭或缺失时求解失败。Auth 和 User 的 Provider 各自要求同目标客户端，关闭 Admin 入口后仍需满足已选 Provider 的要求。共享工作目录时也要分别检查各目标的生产和测试输入。没有入口的普通业务源码仍需检查，不能仅按 `testing` 目录名排除生产代码。
+多前端先按应用核对参与模块、入口和客户端，再查[独立应用边界](references/standards/design.md#独立应用边界)。纯 Admin 可独立工作。Auth 和 User 的 Provider 各自要求同目标客户端，替换 Admin 入口后仍需满足已选 Provider 的要求。共享工作目录时也要分别检查各目标的生产和测试输入。没有入口的普通业务源码仍需检查，不能仅按 `testing` 目录名排除生产代码。
 
 ## 插槽声明
 
@@ -85,12 +85,15 @@ Web 插槽按逻辑模块 ID 确定归属。无包模块可由项目 TypeScript 
 
 | 用途 | TypeScript | Go |
 | --- | --- | --- |
-| 必需或可选单值 | `extension.single<T>()`、`extension.optional<T>()` | `extension.Single[T]()`、`extension.Optional[T]()` |
+| 定义单值 | `extension.single<T>()` | `extension.Single[T]()` |
+| 允许本次消费缺省 | `key.optional()` | `key.Optional()` |
+| 标记单值默认贡献 | `contribution.asDefault()` | `contribution.AsDefault()` |
+| 生成实现 | `key.generated(inputs)` | `key.Generated(inputs)` |
 | 列表或字符串键映射 | `extension.list<T>()`、`extension.map<T>()` | `extension.List[T]()`、`extension.Map[T]()` |
 | 贡献值，包括函数本身 | `key.provide(value)` | `key.Provide(value)` |
 | 用输入构造实现 | `key.factory(inputs, build)` | `key.Factory(inputs, build)` |
 | 选用现有单值贡献 | `contribution.select()` | `contribution.Select()` |
-| 关闭可选单值 | `key.disable()` | `key.Disable()` |
+| 关闭单值 | `key.disable()` | `key.Disable()` |
 
 在公开直接目录的 `redberry_module.go` 声明包级符号。例如模块使用现有构造器提供检查，普通依赖继续由 Go 注入图解析。
 
@@ -110,7 +113,11 @@ export const routes = ui.routes.provide(createRoutes);
 export const provider = ui.providers.factory({ client: ui.client }, buildProvider);
 ```
 
-工厂输入只引用扩展。`buildProvider` 通过输入的 `client.api` 调用业务接口。需要拦截请求时，在返回的 Provider 工厂中调用 `client.getTransport()`。此时已绑定当前应用。公共上下文不再传入 api 和 http。可选单值作为工厂输入时，该工厂一旦入选就要求它存在。集合输入允许为空，列表和映射完整接收有效贡献，重复键失败。业务模块决定菜单、权限和执行顺序。
+模块依赖决定可引用范围。定义可用 `extension.single<T>(extension.directProviders)` 或在 Go 定义中传入 `extension.DirectProviders` 限制提供者为应用自身及直接依赖。集合也支持该策略。默认接纳目标内合格的间接来源。资格按逻辑依赖边确定，替代保留实际实现身份。应用选择或自有普通实现优先，其次是普通贡献，最后是默认贡献。仅在有效消费路径上校验最高有效层唯一性。选择本身不会启动实现。
+
+普通工厂和生成构造器按声明接收输入。直接引用单值要求实际实现，`key.optional()` 允许该字段为 `undefined`，Go 用 `key.Optional()` 接收 `extension.Option[T]` 并检查 `Present`。仅无候选或显式禁用时可缺省。可选边仍参与激活、消歧和循环校验。集合允许为空，列表完整聚合，映射键重复失败。
+
+Web 工厂同步执行 `(inputs, app) => value`。用 `app.onDispose(cleanup)` 立即登记自有资源，销毁及装配失败时逆序清理，借用对象归原所有者管理。请求通过 `client.api` 调用，拦截器装到同一实例的 `client.http`。并行实例独立，释放后旧 API 引用拒绝请求。
 
 ### 选择与装配（应用）
 
@@ -124,9 +131,9 @@ export const root = admin.applicationRoot.select();
 
 自定义入口用 `ui.applicationRoot.provide(ShopRoot)`，透明入口用 `ui.applicationRoot.disable()`。两者都需要从 `@red-berry-kit/ui/extensions` 导入 `ui` 命名空间。每个单值扩展只允许一个应用决策。应用实现优先，其次是唯一普通候选，再按默认或缺省处理。分层启动入口仍按 Run 规则选择。
 
-需要按目标生成实现时，在普通入口通过 `key.generated()` 或 Go 的 `Key.Generated()` 声明。Web 在同目录的 `redberry_generate.ts` 用 `@red-berry-kit/ui/generate` 的 `generate(contribution, build)` 关联，返回 `files` 及默认导出值的 `index.ts`。Go 在独立子包 `generate/redberry_generate.go` 用 `red-berry-kit/boot/generate` 的 `generate.For`，返回同包源码并导出 `Value`。应用选择和工厂输入与手写实现相同。工具只在生成阶段执行，先检查来源和宿主权限。
+需要按目标生成实现时，在普通入口通过 `key.generated()` 或 Go 的 `Key.Generated()` 声明。Web 在同目录的 `redberry_generate.ts` 用 `@red-berry-kit/ui/generate` 的 `generate(contribution, build)` 关联，返回 `files` 及默认导出实例构造器的 `index.ts`。Go 在独立子包 `generate/redberry_generate.go` 用 `red-berry-kit/boot/generate` 的 `generate.For`，返回同包源码并导出构造器 `Build`。应用选择和工厂输入与手写实现相同。工具只在生成阶段执行，先检查来源和宿主权限。
 
-UI 的可选扩展 `ui.client` 接收普通或生成的客户端。Web 在 `redberry_module.ts` 声明 `ui.client.generated()`，在同目录的 `redberry_generate.ts` 用 `generate(client, build, recipe)` 关联生成函数与上游产物就绪后执行的工程配方。未选客户端时清理对应受管输出。Admin 入口、Auth 和 User 的 Provider 独立通过工厂输入要求客户端，关闭入口后仍须满足已选 Provider。
+Web 在标准入口声明 `ui.client.generated().asDefault()`，并用 `generate(client, build, recipe)` 关联生成器和工程配方。纯 Admin 工作台无需客户端或查询缓存。Auth 和 User 在 Provider 工厂中消费 `ui.client`，Auth 还消费 `ui.queryClient`。手写与生成客户端均交付同一实例的 `api` 和 `http`。未消费的客户端不执行配方，撤销选择后清理专属受管产物。
 
 同一项导航只在部分 Web 应用显示时，先核对参与模块。只在一个目标交付的模块放入对应应用。两边都需要模块时，由菜单消费方按应用配置决定可见性，后端独立校验权限。缺少业务开关时，在模块内补充策略。整模块替换用 [模块替代契约](references/standards/design.md#模块边界)。
 
