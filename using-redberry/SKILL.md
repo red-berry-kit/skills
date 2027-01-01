@@ -52,7 +52,7 @@ description: Use when selecting, creating, integrating or reviewing Red Berry mo
 
 ## 使用模块
 
-交付值用 Provide / provide。Go 运行端只取值时用 `boot.OnRun(key)` 或在模板 Inputs 中列出契约。需要执行函数用 Consume / consume，消费后继续对外提供用 Factory / factory。排查时从调用位置追到输入和入选实现，先看 `redberry inspect --slots --json` 的 consumers、calls 和 deliveries。
+交付值用 Provide / provide。Go 原生构造器取值写 `boot.Provide(key)`，随实现提供用 `boot.ProvideFor(impl, key)`，两者也可传具名消费者。运行入口只取值时用 `boot.OnRun(key)` 或在模板 Inputs 中列出契约。需要执行函数用 Consume / consume，消费后继续对外提供用 Factory / factory。排查时从调用位置追到输入和入选实现，先看 `redberry inspect --slots --json` 的 consumers、calls 和 deliveries。
 
 新工程用 `redberry create app shop --preset admin` 创建工作台，可追加 `--app-dir apps/portal`。协议 12 的 CLI 使用同平台最新 v2 正式模板，可用 `--ref` 固定已发布的 v2 正式标签，或用 `--offline` 读取缓存。admin 预设直接选择 appcli，无参数启动 HTTP，安装 user 并生成后提供 `reset-admin`。单独添加 admin 模块不会改变应用入口。其他预设有 server、web、terminal、mygo。入口、Vite、测试配置和任务由应用维护。切换工程形态由开发者迁移。模块的每个公开直接子目录都可独立声明前端包、Web 扩展和 Go 入口。各应用目录读取 `apps.<名称>.directory`，允许嵌套。
 
@@ -122,7 +122,7 @@ export const provider = ui.providers.factory({ client: ui.client }, buildProvide
 
 模块依赖决定可引用范围。定义可用 `extension.single<T>(extension.directProviders)` 或在 Go 定义中传入 `extension.DirectProviders` 限制提供者为应用自身及直接依赖。集合也支持该策略。默认接纳目标内合格的间接来源。资格按逻辑依赖边确定，替代保留实际实现身份。应用选择或自有普通实现优先，其次是普通贡献，最后是默认贡献。仅在有效消费路径上校验最高有效层唯一性。选择本身不会启动实现。
 
-Go 的 Consume、Factory 与生成的 Build 按位置接收输入。单个直接写契约，多个写 `extension.Inputs{APIs, Apps}`，依次对应前两个参数。其余参数按原生类型注入。Web 用具名对象解构。直接引用单值要求实际实现，`key.optional()` 允许该字段为 `undefined`，Go 用 `key.Optional()` 接收 `extension.Option[T]` 并检查 `Present`。仅无候选或显式禁用时可缺省。可选边仍参与激活、消歧和循环校验。集合允许为空，列表完整聚合，映射键重复失败。
+Go 的 Consume、Factory 与生成的 Build 按位置接收输入。单个直接写契约，多个写 `extension.Inputs{APIs, Apps}`，依次对应前两个参数。其余参数按原生类型注入。列表需要逐项来源时写 `Items.WithSource()`，接收 `[]extension.Sourced[Item]`，通过 Module 和 Value 读取实际提供模块 ID 及原值。Web 用具名对象解构。直接引用单值要求实际实现，`key.optional()` 允许该字段为 `undefined`，Go 用 `key.Optional()` 接收 `extension.Option[T]` 并检查 `Present`。仅无候选或显式禁用时可缺省。可选边仍参与激活、消歧和循环校验。集合允许为空，列表完整聚合，映射键重复失败。
 
 Web 工厂同步执行 `(inputs, app) => value`。用 `app.onDispose(cleanup)` 立即登记自有资源，销毁及装配失败时逆序清理，借用对象归原所有者管理。请求通过 `client.api` 调用，拦截器装到同一实例的 `client.http`。并行实例独立，释放后旧 API 引用拒绝请求。
 
